@@ -5,3 +5,5 @@ data/
 models/
 *.wav
 *.mp3
+
+services/llm/out_dev/
