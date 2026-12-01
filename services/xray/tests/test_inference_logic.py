@@ -79,3 +79,33 @@ def test_ood_gate_roundtrip_and_flags(tmp_path):
     inlier, outlier = rng.normal(0, 0.5, (1, 8)), np.full((1, 8), 5.0)
     assert not gate.is_ood(gate.score(inlier))
     assert gate.is_ood(gate.score(outlier))
+
+
+def test_ood_policy_forces_uncertain():
+    from src.inference import apply_ood_policy
+    assert apply_ood_policy("pneumonia", True) == "uncertain"
+    assert apply_ood_policy("normal", True) == "uncertain"
+    assert apply_ood_policy("pneumonia", False) == "pneumonia"
+
+
+def test_demo_report_is_valid_and_honest(tmp_path):
+    from src.demo_report import build_demo_report
+    x = inf.fake_record("c1")
+    r = build_demo_report(x, "وجع في الصدر")
+    assert r.sections.chief_complaint.sources == ["demo_input"]
+    assert r.sections.assessment.requires_review and "مقترح للمراجعة" in r.sections.assessment.text
+    assert r.sections.hpi.text == "غير مذكور في الجلسة" and r.sections.plan.sources == []
+    assert "ليست تشخيصًا" in r.sections.investigations.text
+    r2 = build_demo_report(x, "   ")
+    assert r2.sections.chief_complaint.text == "غير مذكور في الجلسة"
+
+
+def test_demo_report_pdf(tmp_path):
+    import shutil
+    pytest.importorskip("docx")
+    if not (shutil.which("soffice") or shutil.which("libreoffice")):
+        pytest.skip("LibreOffice not installed")
+    from report_export import export_report
+    from src.demo_report import build_demo_report
+    out = export_report(build_demo_report(inf.fake_record("c2"), "x"), tmp_path, "pdf")["pdf"]
+    assert out.read_bytes().startswith(b"%PDF")

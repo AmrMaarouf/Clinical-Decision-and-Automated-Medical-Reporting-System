@@ -126,6 +126,11 @@ def make_record(case_id: str, view: str, p: float, label: str, conf: float,
     )
 
 
+def apply_ood_policy(label: str, ood_flag: bool) -> str:
+    """If the image looks like it is not a chest X-ray, never show a diagnosis-like label: 'uncertain'."""
+    return "uncertain" if ood_flag else label
+
+
 def fake_record(case_id: str) -> Xray:
     """Same content as fixtures/v1/xray.json, for XRAY_FAKE=1 (backend can integrate early)."""
     return Xray(
