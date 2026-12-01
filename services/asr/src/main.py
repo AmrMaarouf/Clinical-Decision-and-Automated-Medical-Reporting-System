@@ -1,9 +1,32 @@
+import json
 import os
+import re
+import tempfile
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from mica_schemas import Transcript
 
 SERVICE = "asr"
 app = FastAPI(title=f"mica-{SERVICE}")
+
+CASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+ALLOWED_EXT = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".opus", ".mp4", ".webm", ".mpeg", ".3gp", ".amr"}
+
+
+def is_fake() -> bool:
+    return os.getenv("ASR_FAKE", "1") == "1"
+
+
+def _fixtures_dir() -> Path:
+    env = os.getenv("FIXTURES_DIR")
+    if env:
+        return Path(env)
+    for base in Path(__file__).resolve().parents:
+        candidate = base / "fixtures" / "v1"
+        if candidate.is_dir():
+            return candidate
+    raise FileNotFoundError("fixtures/v1 not found; set FIXTURES_DIR")
 
 
 @app.get("/health")
@@ -11,9 +34,35 @@ def health():
     return {
         "service": SERVICE,
         "status": "ok",
-        "fake": os.getenv("ASR_FAKE", "1") == "1",
+        "fake": is_fake(),
     }
 
 
-# TODO(owner): replace the stub with the real endpoint, e.g. POST /run.
-# Inputs and outputs must validate against mica_schemas (contract test).
+@app.post("/run", response_model=Transcript)
+async def run(
+    file: UploadFile = File(...),
+    case_id: str = Form(...),
+):
+    """Audio file + case_id in -> validated mica_schemas.Transcript out."""
+    if not CASE_ID_RE.match(case_id):
+        raise HTTPException(status_code=422, detail="case_id must be 1-64 chars of [A-Za-z0-9_-]")
+
+    suffix = Path(file.filename or "audio.wav").suffix.lower() or ".wav"
+    if suffix not in ALLOWED_EXT:
+        raise HTTPException(status_code=422, detail=f"unsupported audio extension: {suffix}")
+
+    if is_fake():
+        path = _fixtures_dir() / "transcript.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["case_id"] = case_id
+        return Transcript.model_validate(data)
+
+    from .pipeline import transcribe_audio_file
+
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            audio_path = Path(tmpdir) / f"input{suffix}"
+            audio_path.write_bytes(await file.read())
+            return transcribe_audio_file(audio_path, case_id=case_id)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"{type(exc).__name__}: {exc}")
