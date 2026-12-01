@@ -26,6 +26,8 @@ COPY services/llm/src /app/src
 COPY services/llm/tests /app/tests
 COPY fixtures /app/fixtures
 
+COPY services/llm/eval /app/eval
+
 # non-root user; /models is pre-created so the named volume inherits its ownership
 RUN mkdir -p /models \
     && useradd -m -u 1000 app \
