@@ -47,6 +47,7 @@ services:
       DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
       UPLOAD_DIR: /data/uploads
       XRAY_URL: http://xray:8000
+      ASR_URL: http://asr:8000
     volumes:
       - uploads:/data/uploads
 
