@@ -12,6 +12,7 @@ app = FastAPI(title=f"mica-{SERVICE}")
 
 CASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ALLOWED_EXT = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".opus", ".mp4", ".webm", ".mpeg", ".3gp", ".amr"}
+MAX_BYTES = 200 * 1024 * 1024
 
 
 def is_fake() -> bool:
@@ -51,6 +52,12 @@ async def run(
     if suffix not in ALLOWED_EXT:
         raise HTTPException(status_code=422, detail=f"unsupported audio extension: {suffix}")
 
+    audio = await file.read()
+    if not audio:
+        raise HTTPException(status_code=400, detail="empty audio file")
+    if len(audio) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="audio file too large")
+
     if is_fake():
         path = _fixtures_dir() / "transcript.json"
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -62,7 +69,7 @@ async def run(
     try:
         with tempfile.TemporaryDirectory() as tmpdir:
             audio_path = Path(tmpdir) / f"input{suffix}"
-            audio_path.write_bytes(await file.read())
+            audio_path.write_bytes(audio)
             return transcribe_audio_file(audio_path, case_id=case_id)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"{type(exc).__name__}: {exc}")
