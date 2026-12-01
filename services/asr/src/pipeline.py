@@ -423,7 +423,12 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
         no_speech_threshold=0.6,
     )
     words = [
-        {"start": float(w.start), "end": float(w.end), "text": w.word}
+        {
+            "start": float(w.start),
+            "end": float(w.end),
+            "text": w.word,
+            "prob": getattr(w, "probability", None),
+        }
         for s in raw_segs
         for w in (s.words or [])
     ]
@@ -473,13 +478,23 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
     segs, cur = [], None
     for w in words:
         w_role = w.get("role", "unknown")
+        prob = w.get("prob")
         if cur and cur["speaker"] == w["speaker"] and cur["role"] == w_role and (w["start"] - cur["end"]) < 2.0:
             cur["end"] = w["end"]
             cur["text"] += w["text"]
+            if prob is not None:
+                cur["probs"].append(float(prob))
         else:
             if cur:
                 segs.append(cur)
-            cur = {"speaker": w["speaker"], "role": w_role, "start": w["start"], "end": w["end"], "text": w["text"]}
+            cur = {
+                "speaker": w["speaker"],
+                "role": w_role,
+                "start": w["start"],
+                "end": w["end"],
+                "text": w["text"],
+                "probs": [float(prob)] if prob is not None else [],
+            }
     if cur:
         segs.append(cur)
 
@@ -487,6 +502,8 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
         s["start"] = round(float(s["start"]), 2)
         s["end"] = max(s["start"], round(float(s["end"]), 2))
         s["text"] = _apply_dictionary(s["text"])
+        probs = s.pop("probs", [])
+        s["confidence"] = min(1.0, max(0.0, round(sum(probs) / len(probs), 3))) if probs else None
 
     _llm_correct(segs, llm)
 
@@ -503,6 +520,7 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
             speaker=s["speaker"],
             role=s.get("role", "unknown"),
             text=s["text"],
+            confidence=s.get("confidence"),
         )
         for i, s in enumerate(segs)
     ]
