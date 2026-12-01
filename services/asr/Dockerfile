@@ -24,6 +24,7 @@ RUN pip install -r requirements.txt -c /tmp/constraints.txt
 # 2) shared schemas (changes often, so it comes after requirements)
 COPY schemas /schemas
 RUN pip install /schemas
+COPY fixtures /app/fixtures
 
 # 3) service code and tests
 COPY services/asr/src /app/src
