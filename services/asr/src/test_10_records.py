@@ -1024,3 +1024,7 @@ if __name__ == '__main__':
     RUN_SPLITS = ['test']
     run_pipeline()
     review_results('test')
+
+
+from IPython.display import FileLink
+FileLink("results.zip")
