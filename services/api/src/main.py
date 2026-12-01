@@ -1,11 +1,12 @@
 import os
 import uuid
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile
 from sqlalchemy import delete
 
-from .db import Artifact, Case, SessionLocal, Task, init_db
+from .db import Artifact, Case, SessionLocal, Task, UploadedFile, init_db
 from .fakes import STAGES, run_stage
+from .storage import save_upload, upload_dir
 
 SERVICE = "api"
 app = FastAPI(title=f"mica-{SERVICE}")
@@ -140,3 +141,65 @@ def get_artifact(case_id: str, stage: str):
         if artifact is None:
             raise HTTPException(status_code=409, detail=f"{stage} output not available")
         return artifact.data
+
+
+# ------------------------------------------------------------------ uploads
+def _upload(kind: str, case_id: str, file: UploadFile) -> dict:
+    with SessionLocal() as db:
+        _case_or_404(db, case_id)
+        original, rel_path, size = save_upload(file, case_id, kind)
+        record = UploadedFile(
+            id="f" + uuid.uuid4().hex[:8],
+            case_id=case_id,
+            kind=kind,
+            original_name=original,
+            stored_path=rel_path,
+            size_bytes=size,
+        )
+        try:
+            db.add(record)
+            db.commit()
+        except Exception:
+            (upload_dir() / rel_path).unlink(missing_ok=True)   # do not leave an orphan file
+            raise
+        return {"file_id": record.id, "kind": kind, "filename": original, "size_bytes": size}
+
+
+@app.post("/cases/{case_id}/audio", status_code=201)
+def upload_audio(case_id: str, file: UploadFile):
+    """The recorded visit (wav, mp3 or m4a)."""
+    return _upload("audio", case_id, file)
+
+
+@app.post("/cases/{case_id}/labs", status_code=201)
+def upload_labs(case_id: str, file: UploadFile):
+    """A lab report as a PDF or an image."""
+    return _upload("labs", case_id, file)
+
+
+@app.post("/cases/{case_id}/xray", status_code=201)
+def upload_xray(case_id: str, file: UploadFile):
+    """A chest x-ray (png, jpg or dcm)."""
+    return _upload("xray", case_id, file)
+
+
+@app.get("/cases/{case_id}/files")
+def list_files(case_id: str):
+    with SessionLocal() as db:
+        _case_or_404(db, case_id)
+        rows = (
+            db.query(UploadedFile)
+            .filter(UploadedFile.case_id == case_id)
+            .order_by(UploadedFile.created_at)
+            .all()
+        )
+        return [
+            {
+                "file_id": r.id,
+                "kind": r.kind,
+                "filename": r.original_name,
+                "size_bytes": r.size_bytes,
+                "uploaded_at": r.created_at.isoformat(),
+            }
+            for r in rows
+        ]

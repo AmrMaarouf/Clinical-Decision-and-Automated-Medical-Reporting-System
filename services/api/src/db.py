@@ -64,6 +64,20 @@ class Artifact(Base):
     data: Mapped[dict] = mapped_column(JSON)
 
 
+class UploadedFile(Base):
+    """A file the doctor uploaded for a case (audio recording, lab report, x-ray)."""
+
+    __tablename__ = "uploaded_files"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))              # "audio" | "labs" | "xray"
+    original_name: Mapped[str] = mapped_column(String(255))    # shown to the user, never used as a path
+    stored_path: Mapped[str] = mapped_column(String(255))      # relative to UPLOAD_DIR
+    size_bytes: Mapped[int] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 def init_db() -> None:
     """Create the tables if they do not exist yet (no migrations tool for now)."""
     Base.metadata.create_all(engine)

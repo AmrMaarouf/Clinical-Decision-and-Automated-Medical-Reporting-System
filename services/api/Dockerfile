@@ -27,9 +27,9 @@ COPY services/api/tests /app/tests
 COPY fixtures /app/fixtures
 
 # non-root user; /models is pre-created so the named volume inherits its ownership
-RUN mkdir -p /models \
+RUN mkdir -p /models /data/uploads \
     && useradd -m -u 1000 app \
-    && chown -R app:app /app /models
+    && chown -R app:app /app /models /data
 USER app
 
 EXPOSE 8000
