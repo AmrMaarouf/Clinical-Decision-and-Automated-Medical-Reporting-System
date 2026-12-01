@@ -46,24 +46,25 @@ def is_fake(stage: str) -> bool:
     return os.getenv(flag, "1") == "1"
 
 
-def _run_xray(case_id: str) -> dict:
-    """Real x-ray stage: send the latest uploaded x-ray of the case to the xray service
-    (POST {XRAY_URL}/run, multipart: file + case_id) and validate the answer."""
+def _call_service(label: str, kind: str, case_id: str, url_env: str, default_url: str,
+                  timeout_env: str, default_timeout: str, model) -> dict:
+    """Send the latest uploaded file of this kind to a real service
+    (POST {url}/run, multipart: file + case_id) and validate the answer against the schema."""
     with SessionLocal() as db:
         record = (
             db.query(UploadedFile)
-            .filter(UploadedFile.case_id == case_id, UploadedFile.kind == "xray")
+            .filter(UploadedFile.case_id == case_id, UploadedFile.kind == kind)
             .order_by(UploadedFile.created_at.desc())
             .first()
         )
     if record is None:
-        raise FileNotFoundError("no x-ray uploaded for this case (POST /cases/{id}/xray first)")
+        raise FileNotFoundError(f"no {label} uploaded for this case (POST /cases/{{id}}/{kind} first)")
     path = upload_dir() / record.stored_path
     if not path.is_file():
-        raise FileNotFoundError(f"x-ray file is missing on disk: {record.stored_path}")
+        raise FileNotFoundError(f"{label} file is missing on disk: {record.stored_path}")
 
-    url = os.getenv("XRAY_URL", "http://xray:8000").rstrip("/") + "/run"
-    timeout = float(os.getenv("XRAY_TIMEOUT_S", "120"))
+    url = os.getenv(url_env, default_url).rstrip("/") + "/run"
+    timeout = float(os.getenv(timeout_env, default_timeout))
     with open(path, "rb") as f:
         response = httpx.post(
             url,
@@ -71,13 +72,24 @@ def _run_xray(case_id: str) -> dict:
             data={"case_id": case_id},
             timeout=timeout,
         )
-    response.raise_for_status()      # 4xx/5xx from the xray service -> the stage fails with a clear error
+    response.raise_for_status()      # 4xx/5xx from the service -> the stage fails with a clear error
     # an answer that does not match the schema fails loudly here
-    return Xray.model_validate(response.json()).model_dump(mode="json")
+    return model.model_validate(response.json()).model_dump(mode="json")
+
+
+def _run_xray(case_id: str) -> dict:
+    return _call_service("x-ray", "xray", case_id, "XRAY_URL", "http://xray:8000",
+                         "XRAY_TIMEOUT_S", "120", Xray)
+
+
+def _run_asr(case_id: str) -> dict:
+    # speech-to-text on a long recording is slow, so the default timeout is 10 minutes
+    return _call_service("audio", "audio", case_id, "ASR_URL", "http://asr:8000",
+                         "ASR_TIMEOUT_S", "600", Transcript)
 
 
 # stage -> function that calls the real service (stages not listed are not connected yet)
-REAL_STAGES = {"xray": _run_xray}
+REAL_STAGES = {"xray": _run_xray, "asr": _run_asr}
 
 
 def run_stage(stage: str, case_id: str) -> dict:
@@ -89,7 +101,7 @@ def run_stage(stage: str, case_id: str) -> dict:
     if not is_fake(stage):
         if stage in REAL_STAGES:
             return REAL_STAGES[stage](case_id)
-        # TODO: connect the other stages the same way (asr, labs, llm)
+        # TODO: connect the other stages the same way (labs, llm)
         raise NotImplementedError(f"{stage}: real service not connected yet (set {flag}=1)")
 
     # pretend the model takes time, so polling /tasks/{id} shows progress
