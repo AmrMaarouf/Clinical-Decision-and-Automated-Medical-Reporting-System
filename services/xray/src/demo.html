@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MICA – X-ray demo</title>
+<title>MICA – عرض تجريبي للأشعة</title>
 <style>
 :root{--bg:#f5f7fa;--card:#fff;--ink:#1b2430;--mut:#5d6b7a;--line:#dfe5ec;--acc:#1f6feb;--ok:#1a7f4b;--bad:#c0392b;--unc:#b7791f}
 @media (prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#18202a;--ink:#e8edf3;--mut:#9aa8b6;--line:#2b3644;--acc:#5b9dff;--ok:#4cc38a;--bad:#ff7a6b;--unc:#f0b955}}
@@ -34,39 +34,46 @@ small{color:var(--mut)}
 </head>
 <body>
 <main>
-  <h1>Chest X-ray analysis (demo)</h1>
-  <p class="sub">Upload a frontal chest X-ray (PNG / JPEG / DICOM) to see the result and the heatmap.</p>
-  <div class="banner">Automated assistive note, not a diagnosis. It needs review by a radiologist. Use de-identified images only.</div>
+  <h1>تحليل أشعة الصدر (عرض تجريبي)</h1>
+  <p class="sub">ارفع صورة أشعة صدر أمامية (PNG / JPEG / DICOM) وشوف النتيجة وخريطة الحرارة.</p>
+  <div class="banner">ملاحظة مساعدة آلية، مش تشخيص، ومحتاجة مراجعة أخصائي أشعة. استخدم صور مخفية الهوية فقط.</div>
 
   <div class="card">
-    <div id="drop" tabindex="0">Drag the image here or click to choose</div>
+    <div id="drop" tabindex="0">اسحب الصورة هنا أو اضغط للاختيار</div>
     <input id="file" type="file" accept=".png,.jpg,.jpeg,.dcm,image/*" hidden>
     <p id="fname" style="margin:10px 0 0"></p>
-    <p style="margin:12px 0 0"><button id="go" disabled>Analyze</button> <span id="status"></span></p>
+    <p style="margin:12px 0 0"><button id="go" disabled>حلّل</button> <span id="status"></span></p>
   </div>
 
   <div id="out" hidden>
     <div class="card">
       <div id="label" class="label"></div>
-      <div><small>Probabilities</small></div>
+      <div><small>الاحتمالات</small></div>
       <div id="probs"></div>
       <div id="warns"></div>
       <p id="disc" style="margin:10px 0 0;font-weight:600"></p>
       <small id="model"></small>
     </div>
     <div class="card grid" id="imgs"></div>
-    <small>The heatmap (Grad-CAM) shows the regions that influenced the model score, not necessarily diseased regions. Its resolution is low and it should be read only as a review signal.</small>
+    <div class="card">
+      <b>التقرير</b>
+      <p style="margin:6px 0"><small>اختياري: اكتب الشكوى الرئيسية (بتظهر في التقرير زي ما هي).</small></p>
+      <input id="complaint" type="text" maxlength="500" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)" placeholder="مثال: وجع في الصدر منذ يومين">
+      <p style="margin:12px 0 0"><button id="rep">طلّع التقرير PDF</button> <span id="repstatus"></span></p>
+      <small>التقرير مسودة فيها نتيجة الأشعة بس، وباقي الأقسام "غير مذكور في الجلسة".</small>
+    </div>
+    <small>خريطة الحرارة (Grad-CAM) بتبيّن المناطق اللي أثّرت على درجة الموديل، مش بالضرورة مناطق مرضية. دقتها منخفضة وبتتقرا كإشارة مراجعة فقط.</small>
   </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const AR = {normal:"Normal", pneumonia:"Pneumonia (suspected)", uncertain:"Uncertain (needs review)"};
+const AR = {normal:"طبيعي", pneumonia:"التهاب رئوي (اشتباه)", uncertain:"غير مؤكد (يحتاج مراجعة)"};
 const WARN = {
-  low_resolution:"Low image resolution", low_contrast:"Low image contrast", unusual_brightness:"Unusual brightness",
-  unusual_aspect_ratio:"Unusual aspect ratio", gradcam_focus_on_border:"Heatmap is focused on the borders; the result is less reliable",
-  gradcam_failed:"Could not generate the heatmap", possibly_not_chest_xray:"The image may not be a chest X-ray"
+  low_resolution:"دقة الصورة منخفضة", low_contrast:"تباين الصورة ضعيف", unusual_brightness:"سطوع غير معتاد",
+  unusual_aspect_ratio:"نسبة أبعاد غير معتادة", gradcam_focus_on_border:"خريطة الحرارة مركزة على الحواف، النتيجة أقل موثوقية",
+  gradcam_failed:"تعذّر إنشاء خريطة الحرارة", possibly_not_chest_xray:"الصورة غالبًا مش أشعة صدر، النتيجة غير صالحة وما تتعتمدش"
 };
-let file = null;
+let file = null, lastId = null;
 const drop = $("drop"), inp = $("file");
 function pick(f){ file = f; $("fname").textContent = f ? f.name : ""; $("go").disabled = !f; }
 drop.onclick = () => inp.click();
@@ -86,11 +93,12 @@ $("go").onclick = async () => {
   if (!file) return;
   const id = "demo_" + Date.now().toString(36);
   const fd = new FormData(); fd.append("file", file); fd.append("case_id", id);
-  $("go").disabled = true; $("status").textContent = "Analyzing..."; $("status").className = "";
+  $("go").disabled = true; $("status").textContent = "جاري التحليل..."; $("status").className = "";
   try {
     const r = await fetch("run", {method:"POST", body:fd});
     if (!r.ok) { let m = r.status; try { m = (await r.json()).detail || m; } catch(e){} throw new Error(m); }
     const j = await r.json();
+    lastId = id;
     $("out").hidden = false;
     const lab = j.prediction.label;
     $("label").textContent = (AR[lab] || lab) + "  (" + Math.round(j.prediction.probability*100) + "%)";
@@ -104,15 +112,29 @@ $("go").onclick = async () => {
     $("warns").replaceChildren();
     for (const w of j.quality_warnings) { const d = document.createElement("div"); d.className = "warn"; d.textContent = WARN[w] || w; $("warns").append(d); }
     $("disc").textContent = j.disclaimer;
-    $("model").textContent = "Model: " + j.model.name + " (" + j.model.version + ")";
+    $("model").textContent = "الموديل: " + j.model.name + " (" + j.model.version + ")";
     $("imgs").replaceChildren();
     const base = "files/" + id + "/";
-    $("imgs").append(fig(base + "image.png", "Original image"));
-    if (j.gradcam_file) $("imgs").append(fig(base + "gradcam.png", "Heatmap (Grad-CAM)"));
+    $("imgs").append(fig(base + "image.png", "الصورة الأصلية"));
+    if (j.gradcam_file) $("imgs").append(fig(base + "gradcam.png", "خريطة الحرارة (Grad-CAM)"));
     $("status").textContent = "";
   } catch(e) {
-    $("status").textContent = "Error: " + e.message; $("status").className = "err";
+    $("status").textContent = "حصل خطأ: " + e.message; $("status").className = "err";
   } finally { $("go").disabled = !file; }
+};
+$("rep").onclick = async () => {
+  if (!lastId) return;
+  const fd = new FormData(); fd.append("case_id", lastId); fd.append("complaint", $("complaint").value);
+  $("rep").disabled = true; $("repstatus").textContent = "جاري إنشاء التقرير..."; $("repstatus").className = "";
+  try {
+    const r = await fetch("demo/report", {method:"POST", body:fd});
+    if (!r.ok) { let m = r.status; try { m = (await r.json()).detail || m; } catch(e){} throw new Error(m); }
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a"); a.href = url; a.download = "report_" + lastId + ".pdf"; document.body.append(a); a.click(); a.remove();
+    window.open(url, "_blank");
+    $("repstatus").textContent = "تم.";
+  } catch(e) { $("repstatus").textContent = "حصل خطأ: " + e.message; $("repstatus").className = "err"; }
+  finally { $("rep").disabled = false; }
 };
 </script>
 </body>

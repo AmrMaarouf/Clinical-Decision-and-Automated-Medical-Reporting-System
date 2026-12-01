@@ -40,4 +40,4 @@ def test_files_whitelist():
 def test_demo_page_served():
     r = client.get("/demo")
     assert r.status_code == 200 and "text/html" in r.headers["content-type"]
-    assert "not a diagnosis" in r.text
+    assert "مش تشخيص" in r.text

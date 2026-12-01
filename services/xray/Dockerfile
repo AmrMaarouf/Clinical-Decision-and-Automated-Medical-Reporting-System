@@ -10,8 +10,9 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app
 WORKDIR /app
 
-# system packages for this service only
+# system packages for this service only (libreoffice + Arabic font: PDF export of the report, see report_export/)
 RUN apt-get update && apt-get install -y --no-install-recommends libglib2.0-0 \
+        libreoffice-writer fontconfig fonts-hosny-amiri \
     && rm -rf /var/lib/apt/lists/*
 
 # 1) third-party requirements first (heavy, changes rarely -> cached layer).
@@ -27,6 +28,8 @@ RUN pip install /schemas
 
 # 3) service code and tests
 COPY services/xray/src /app/src
+COPY services/xray/ml /app/ml
+COPY services/xray/report_export /app/report_export
 COPY services/xray/tests /app/tests
 
 # non-root user; /models is pre-created so the named volume inherits its ownership

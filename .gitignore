@@ -7,3 +7,16 @@ models/
 *.mp3
 
 services/llm/out_dev/
+# x-ray: never commit model weights, datasets, run outputs or secrets
+runs/
+external_out/
+*.pt
+*.pth
+*.npz
+kaggle.json
+id_map.csv
+.pytest_cache/
+~$*
+*.log
+!services/xray/tests/data/
+!services/xray/tests/data/**

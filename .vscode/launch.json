@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name": "1) prepare_data",   "type": "debugpy", "request": "launch", "module": "ml.prepare_data",
+     "args": ["--out", "data"], "cwd": "${workspaceFolder}/services/xray", "console": "integratedTerminal"},
+    {"name": "2) train",          "type": "debugpy", "request": "launch", "module": "ml.train",
+     "args": ["--data", "data", "--out", "runs/xray_v1"], "cwd": "${workspaceFolder}/services/xray", "console": "integratedTerminal"},
+    {"name": "3) evaluate",       "type": "debugpy", "request": "launch", "module": "ml.evaluate",
+     "args": ["--run", "runs/xray_v1", "--data", "data"], "cwd": "${workspaceFolder}/services/xray", "console": "integratedTerminal"},
+    {"name": "4) robustness",     "type": "debugpy", "request": "launch", "module": "ml.robustness",
+     "args": ["--run", "runs/xray_v1", "--data", "data"], "cwd": "${workspaceFolder}/services/xray", "console": "integratedTerminal"},
+    {"name": "5) fit_ood_gate",   "type": "debugpy", "request": "launch", "module": "ml.fit_ood_gate",
+     "args": ["--run", "runs/xray_v1", "--data", "data"], "cwd": "${workspaceFolder}/services/xray", "console": "integratedTerminal"},
+    {"name": "6) external_eval (edit the paths)", "type": "debugpy", "request": "launch", "module": "ml.external_eval",
+     "args": ["--run", "runs/xray_v1", "--images", "D:/egypt_cxr", "--labels", "D:/egypt_cxr/labels.csv", "--save-cases"],
+     "cwd": "${workspaceFolder}/services/xray", "console": "integratedTerminal"}
+  ]
+}
