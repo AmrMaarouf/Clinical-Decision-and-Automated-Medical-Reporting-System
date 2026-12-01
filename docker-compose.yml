@@ -45,6 +45,9 @@ services:
       postgres: {condition: service_healthy}
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
 
   llm:
     <<: *common
@@ -83,3 +86,4 @@ volumes:
   hf_models:
   pgdata:
   ollama:
+  uploads:
