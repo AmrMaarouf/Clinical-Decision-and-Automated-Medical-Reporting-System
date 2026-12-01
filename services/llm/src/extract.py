@@ -1,7 +1,7 @@
 import json
 import os
 from typing import Optional
-
+from .chunking import chunk_transcript, merge_extractions
 from mica_schemas import (
     Complaint, Extraction, ExtractionMeta, Finding, HistoryItem, Medication,
     Symptom, Transcript,
@@ -9,8 +9,9 @@ from mica_schemas import (
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .grounding import verify
+from .preprocess import preprocess_transcript
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 MAX_RETRIES = 2 
 
 
@@ -42,12 +43,12 @@ and "segment_id": the number in brackets of the segment that contains it.
 4. A doctor's question is NOT evidence. Only record what the patient confirms or states \
 (or what the doctor explicitly states as fact).
 5. Use null for anything not stated (dose, severity, duration, onset...). Never invent a dose.
-6. "name" is the standard English name ("chest pain"); "name_ar" is the Arabic as said.
-7. Keep "duration" as said ("يومين"). If nothing is mentioned for a field, return [] (or null \
-for chief_complaint).
+6. "name" (in symptoms/denied_symptoms) and "value" (in past_history/allergies/family_history/social_history) must use the standard English medical term (e.g. "chest pain", "hypertension", "penicillin allergy"); "name_ar" is the Arabic as said.
+7. Keep "duration" and "onset" as said ("يومين", "بعد الأكل"). If nothing is mentioned for a field, return [] (or null for chief_complaint).
 8. Do not diagnose and do not suggest treatment.
 9. "evidence" must be a verbatim span from the segment that supports the item AND includes the details you recorded for it (for example its duration, frequency or dose). Keep it as short as possible, but never cut those details off. Never include a negated or unrelated part.
 10. "chief_complaint.value" and every "name_ar" must stay in Arabic exactly as the speaker said it. A medication "name" must be exactly as the speaker said it. Do not translate or standardize brand names.
+11. Egyptian Arabic clinical terms: نهجان/ضيق نفس = "shortness of breath", رعشة = "shivering", سخونية = "fever", دوخة = "dizziness", حرقان في المعدة = "heartburn", مغص = "abdominal cramps", إسهال = "diarrhea", ترجيع = "vomiting", ضغط/ضغط عالي = "hypertension", سكر = "diabetes".
 """
 
 
@@ -130,10 +131,20 @@ def call_llm(tr: Transcript, client=None, model: Optional[str] = None) -> LLMExt
 
 def run_extraction(tr: Transcript, client=None, model: Optional[str] = None) -> Extraction:
     model = model or os.environ.get("LLM_MODEL")
-    raw = call_llm(tr, client=client, model=model)
-    ex = Extraction(
-        case_id=tr.case_id,
-        meta=ExtractionMeta(model=model, prompt_version=PROMPT_VERSION, temperature=0.0),
-        **raw.model_dump(),
-    )
-    return verify(ex, tr)
+    clean_tr = preprocess_transcript(tr)
+    meta = ExtractionMeta(model=model, prompt_version=PROMPT_VERSION, temperature=0.0)
+    if not clean_tr.segments:
+        return verify(Extraction(case_id=clean_tr.case_id, meta=meta), clean_tr)
+
+    chunks = chunk_transcript(clean_tr)
+    if len(chunks) == 1:
+        raw = call_llm(chunks[0], client=client, model=model)
+        ex = Extraction(case_id=clean_tr.case_id, meta=meta, **raw.model_dump())
+        return verify(ex, clean_tr)
+
+    partials = []
+    for chunk in chunks:
+        raw = call_llm(chunk, client=client, model=model)
+        part_ex = Extraction(case_id=chunk.case_id, meta=meta, **raw.model_dump())
+        partials.append(verify(part_ex, chunk))
+    return merge_extractions(partials, case_id=clean_tr.case_id, meta=meta)

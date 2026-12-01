@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MICA – X-ray demo</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1b2430;--mut:#5d6b7a;--line:#dfe5ec;--acc:#1f6feb;--ok:#1a7f4b;--bad:#c0392b;--unc:#b7791f}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#18202a;--ink:#e8edf3;--mut:#9aa8b6;--line:#2b3644;--acc:#5b9dff;--ok:#4cc38a;--bad:#ff7a6b;--unc:#f0b955}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px}
+.banner{background:var(--card);border:1px solid var(--unc);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;cursor:pointer;color:var(--mut)}
+#drop.over{border-color:var(--acc);color:var(--acc)}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:1rem;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+figure{margin:0}
+figure img{width:100%;border-radius:8px;border:1px solid var(--line);background:#000}
+figcaption{color:var(--mut);font-size:.9rem;margin-top:4px;text-align:center}
+.label{font-size:1.6rem;font-weight:700}
+.normal{color:var(--ok)}.pneumonia{color:var(--bad)}.uncertain{color:var(--unc)}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.bar>i{display:block;height:100%;background:var(--acc)}
+.warn{background:rgba(183,121,31,.12);border:1px solid var(--unc);border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.95rem}
+.err{color:var(--bad);font-weight:600}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Chest X-ray analysis (demo)</h1>
+  <p class="sub">Upload a frontal chest X-ray (PNG / JPEG / DICOM) to see the result and the heatmap.</p>
+  <div class="banner">Automated assistive note, not a diagnosis. It needs review by a radiologist. Use de-identified images only.</div>
+
+  <div class="card">
+    <div id="drop" tabindex="0">Drag the image here or click to choose</div>
+    <input id="file" type="file" accept=".png,.jpg,.jpeg,.dcm,image/*" hidden>
+    <p id="fname" style="margin:10px 0 0"></p>
+    <p style="margin:12px 0 0"><button id="go" disabled>Analyze</button> <span id="status"></span></p>
+  </div>
+
+  <div id="out" hidden>
+    <div class="card">
+      <div id="label" class="label"></div>
+      <div><small>Probabilities</small></div>
+      <div id="probs"></div>
+      <div id="warns"></div>
+      <p id="disc" style="margin:10px 0 0;font-weight:600"></p>
+      <small id="model"></small>
+    </div>
+    <div class="card grid" id="imgs"></div>
+    <small>The heatmap (Grad-CAM) shows the regions that influenced the model score, not necessarily diseased regions. Its resolution is low and it should be read only as a review signal.</small>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const AR = {normal:"Normal", pneumonia:"Pneumonia (suspected)", uncertain:"Uncertain (needs review)"};
+const WARN = {
+  low_resolution:"Low image resolution", low_contrast:"Low image contrast", unusual_brightness:"Unusual brightness",
+  unusual_aspect_ratio:"Unusual aspect ratio", gradcam_focus_on_border:"Heatmap is focused on the borders; the result is less reliable",
+  gradcam_failed:"Could not generate the heatmap", possibly_not_chest_xray:"The image may not be a chest X-ray"
+};
+let file = null;
+const drop = $("drop"), inp = $("file");
+function pick(f){ file = f; $("fname").textContent = f ? f.name : ""; $("go").disabled = !f; }
+drop.onclick = () => inp.click();
+drop.onkeydown = e => { if (e.key === "Enter") inp.click(); };
+inp.onchange = () => pick(inp.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+
+function fig(src, cap){
+  const f = document.createElement("figure"), i = document.createElement("img");
+  i.alt = cap; i.onerror = () => { f.hidden = true; }; i.src = src;
+  const c = document.createElement("figcaption"); c.textContent = cap;
+  f.append(i, c); return f;
+}
+$("go").onclick = async () => {
+  if (!file) return;
+  const id = "demo_" + Date.now().toString(36);
+  const fd = new FormData(); fd.append("file", file); fd.append("case_id", id);
+  $("go").disabled = true; $("status").textContent = "Analyzing..."; $("status").className = "";
+  try {
+    const r = await fetch("run", {method:"POST", body:fd});
+    if (!r.ok) { let m = r.status; try { m = (await r.json()).detail || m; } catch(e){} throw new Error(m); }
+    const j = await r.json();
+    $("out").hidden = false;
+    const lab = j.prediction.label;
+    $("label").textContent = (AR[lab] || lab) + "  (" + Math.round(j.prediction.probability*100) + "%)";
+    $("label").className = "label " + lab;
+    $("probs").replaceChildren();
+    for (const [k,v] of Object.entries(j.probabilities)) {
+      const row = document.createElement("div"); row.textContent = (AR[k]||k) + ": " + (v*100).toFixed(1) + "%";
+      const b = document.createElement("div"); b.className = "bar"; const i = document.createElement("i"); i.style.width = (v*100)+"%"; b.append(i);
+      $("probs").append(row, b);
+    }
+    $("warns").replaceChildren();
+    for (const w of j.quality_warnings) { const d = document.createElement("div"); d.className = "warn"; d.textContent = WARN[w] || w; $("warns").append(d); }
+    $("disc").textContent = j.disclaimer;
+    $("model").textContent = "Model: " + j.model.name + " (" + j.model.version + ")";
+    $("imgs").replaceChildren();
+    const base = "files/" + id + "/";
+    $("imgs").append(fig(base + "image.png", "Original image"));
+    if (j.gradcam_file) $("imgs").append(fig(base + "gradcam.png", "Heatmap (Grad-CAM)"));
+    $("status").textContent = "";
+  } catch(e) {
+    $("status").textContent = "Error: " + e.message; $("status").className = "err";
+  } finally { $("go").disabled = !file; }
+};
+</script>
+</body>
+</html>

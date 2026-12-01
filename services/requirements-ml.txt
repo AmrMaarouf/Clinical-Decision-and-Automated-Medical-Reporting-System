@@ -1,0 +1,22 @@
+# Extra packages for the ml/ scripts (training / evaluation) and for running the tests on your own computer.
+# The service itself uses requirements.txt (inside Docker).
+# Windows/Linux without a GPU: plain `pip install torch torchvision` works (CPU, slow for training).
+# NVIDIA GPU: install torch from https://pytorch.org/get-started/locally/ first, then this file.
+torch
+torchvision
+torchxrayvision
+grad-cam
+pydicom
+pandas
+scikit-learn
+scipy
+matplotlib
+tqdm
+kagglehub
+pillow
+numpy
+pytest
+fastapi
+httpx
+python-multipart
+uvicorn

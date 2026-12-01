@@ -1,0 +1,8 @@
+# never commit data, models, or anything that may identify a patient
+data/
+runs/
+external_out/
+*.pt
+*.npz
+id_map.csv
+kaggle.json
