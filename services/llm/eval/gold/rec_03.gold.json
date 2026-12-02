@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_03",
+  "chief_complaint": {
+    "evidence": "بحس بتنميل غريب في إيدي ورجلي",
+    "segment_id": 1,
+    "value": "تنميل"
+  },
+  "symptoms": [
+    {
+      "evidence": "من حوالي سنة كده بيظهر كام أسبوع",
+      "segment_id": 3,
+      "name": "numbness",
+      "name_ar": "تنميل",
+      "present": true,
+      "duration": "كام أسبوع",
+      "severity": null,
+      "onset": "من حوالي سنة كده"
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_26",
+  "chief_complaint": {
+    "evidence": "الدكتور عندي تعب شديد في صدري والكوحة مستمرة وحاسس إني مش قادرة أتنفس كويس",
+    "segment_id": 1,
+    "value": "تعب شديد في صدري"
+  },
+  "symptoms": [
+    {
+      "evidence": "الدكتور عندي تعب شديد في صدري",
+      "segment_id": 1,
+      "name": "chest pain",
+      "name_ar": "تعب شديد في صدري",
+      "present": true,
+      "duration": null,
+      "severity": "شديد",
+      "onset": null
+    },
+    {
+      "evidence": "الكوحة مستمرة",
+      "segment_id": 1,
+      "name": "cough",
+      "name_ar": "الكوحة مستمرة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "وصلت ل39 درجة",
+      "segment_id": 5,
+      "name": "fever",
+      "name_ar": "ارتفاع في الحرارة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "وبحس برعشة في جسمي",
+      "segment_id": 5,
+      "name": "shivering",
+      "name_ar": "رعشة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أه بحس إني محتاج تنفس بسرعة",
+      "segment_id": 11,
+      "name": "shortness of breath",
+      "name_ar": "ضيق التنفس",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "خافض حرارة بس.",
+      "segment_id": 18,
+      "name": "خافض حرارة",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [
+    {
+      "evidence": "أه بقى لي حوالى عشر سنين بدخن",
+      "segment_id": 15,
+      "value": "smoking",
+      "duration": "عشر سنين"
+    }
+  ],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "allergies",
+    "family_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

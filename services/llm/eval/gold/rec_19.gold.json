@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_19",
+  "chief_complaint": {
+    "evidence": "عندي حبوب حمرة في وشي كده، بتحقيني جامد قوي",
+    "segment_id": 0,
+    "value": "حبوب حمرة في وشي"
+  },
+  "symptoms": [
+    {
+      "evidence": "عندي حبوب حمرة في وشي كده، بتحقيني جامد قوي",
+      "segment_id": 0,
+      "name": "facial rash",
+      "name_ar": "حبوب حمرة في وشي",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "اتجربت الكريم بديدت للوش كده",
+      "segment_id": 2,
+      "name": "كريم للوش",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

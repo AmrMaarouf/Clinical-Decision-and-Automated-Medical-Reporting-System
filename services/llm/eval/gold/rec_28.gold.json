@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_28",
+  "chief_complaint": {
+    "evidence": "أنا عندي مشكلة في الدوش، هي بقت مش منتظمة خالص",
+    "segment_id": 1,
+    "value": "مشكلة في الدورة مش منتظمة"
+  },
+  "symptoms": [
+    {
+      "evidence": "أنا عندي مشكلة في الدوش، هي بقت مش منتظمة خالص",
+      "segment_id": 1,
+      "name": "irregular menstruation",
+      "name_ar": "الدورة مش منتظمة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ظهر شعر زيادة في دقني وبطني",
+      "segment_id": 1,
+      "name": "hirsutism",
+      "name_ar": "زيادة في الشعر",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "عندي حبوبك تيب وشي وخصوصا حوالين بقي",
+      "segment_id": 1,
+      "name": "acne",
+      "name_ar": "حبوب في وشي",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "زبت حوالي 8 كيلو",
+      "segment_id": 1,
+      "name": "weight gain",
+      "name_ar": "زيادة الوزن",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ايوا شعي بقى خفيف فجدا من قدامه",
+      "segment_id": 1,
+      "name": "hair loss",
+      "name_ar": "تساقط الشعر",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "بابا عنده type 2 diabetes",
+      "segment_id": 1,
+      "value": "type 2 diabetes",
+      "duration": null
+    }
+  ],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

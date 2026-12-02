@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_17",
+  "language": "ar-EG",
+  "duration_s": 58.0,
+  "segments": [
+    {
+      "id": 0,
+      "start": 3.6,
+      "end": 5.62,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلاً بحضرتك، إيه اللي حصل معي؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 5.62,
+      "end": 8.92,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "عندي ألم شديد جداً في الجزء العلوي من بطني، ومش قادر أستحمله.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 9.14,
+      "end": 10.42,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "الألم بدأ من إمتداد؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 10.42,
+      "end": 12.78,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "من المعدة بالليل، وبدأ فجأة بعد الأكل.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 12.9,
+      "end": 14.56,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "الألم في مكان محدد؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 14.56,
+      "end": 17.32,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آه، في نص البطن من فوق كده، وبيمتد لحد ظهري.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 17.56,
+      "end": 19.4,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتلاحظ إن الألم بيزيد بعد الأكل؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 19.4,
+      "end": 20.74,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آه، خصوصاً بعد الأكل الدسم.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 21.08,
+      "end": 23.32,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك إسهال أو قيء؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 23.32,
+      "end": 26.82,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آه، رجعت حوالي أربع مرات، ومش قادر أحتفظ بالأكل.",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 26.94,
+      "end": 27.98,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك حرارة؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 27.98,
+      "end": 30.08,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آه، عندي سخونة، وبحس برعشة كده في جسم",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 30.08,
+      "end": 32.42,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "حصل معاك نفس الألم قبل كده؟ لا",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 32.42,
+      "end": 34.66,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "دي أول مرة بس أنا عندي حصى في المرارة من فترة",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 36.37,
+      "end": 37.01,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عبتشبك؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 37.01,
+      "end": 38.05,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لا مش بشرب خالص",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 38.05,
+      "end": 40.57,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك ارتفاع في ضغط الدم؟",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 40.57,
+      "end": 42.61,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "الدكتور قال لي من كام شهر إنها عالية",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 42.61,
+      "end": 46.77,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "تمام لازم نعمل CBC وamylase وتحليل وظائف الكبد",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 46.77,
+      "end": 56.53,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "ونعمل Ultrasound على البطن والأوعية ممكن تشير إلى kidney stones ولازم تدخل المستشفى للتقييم والعلاج ومتابعة السوائل والألم",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

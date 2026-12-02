@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_12",
+  "chief_complaint": {
+    "evidence": "عندي ألم رهيم في صبع رجلي كبير",
+    "segment_id": 1,
+    "value": "ألم رهيم في صبع رجلي كبير"
+  },
+  "symptoms": [
+    {
+      "evidence": "عندي ألم رهيم في صبع رجلي كبير، ومش قادر حتى ألمس الأرض برجلي",
+      "segment_id": 1,
+      "name": "joint pain",
+      "name_ar": "ألم في صبع رجلي كبير",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "الصبع متورم وأحمر وسخن جدا",
+      "segment_id": 5,
+      "name": "swelling",
+      "name_ar": "متورم",
+      "present": true,
+      "duration": null,
+      "severity": "جدا",
+      "onset": null
+    },
+    {
+      "evidence": "الصبع متورم وأحمر وسخن جدا",
+      "segment_id": 5,
+      "name": "redness",
+      "name_ar": "أحمر",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "الصبع متورم وأحمر وسخن جدا",
+      "segment_id": 5,
+      "name": "warmth",
+      "name_ar": "سخن",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [
+    {
+      "evidence": "عندي ضغط وباخد أدوية لي",
+      "segment_id": 15,
+      "value": "hypertension",
+      "duration": null
+    }
+  ],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [
+    {
+      "evidence": "باكل لحوم حمراء وكبدة كتير وبحب المأكولات البحرية",
+      "segment_id": 11,
+      "value": "high purine diet",
+      "duration": null
+    },
+    {
+      "evidence": "ساعات اليوم يخلص وأنا مش بأشرب ريكو بايتين",
+      "segment_id": 13,
+      "value": "inadequate water intake",
+      "duration": null
+    },
+    {
+      "evidence": "لا",
+      "segment_id": 17,
+      "value": "no alcohol",
+      "duration": null
+    }
+  ],
+  "not_mentioned": [
+    "denied_symptoms",
+    "medications",
+    "allergies",
+    "family_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

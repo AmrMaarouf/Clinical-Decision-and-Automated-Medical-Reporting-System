@@ -37,14 +37,17 @@ Return ONLY one JSON object that follows this JSON Schema:
 
 Rules:
 1. Extract ONLY what was explicitly said. Never guess, never infer, never add.
-2. Every item needs "evidence": a VERBATIM quote copied exactly from the segment text, \
-and "segment_id": the number in brackets of the segment that contains it.
+2. Every item needs "evidence": ONE single continuous VERBATIM quote copied character-for-character \
+from ONE segment (NEVER stitch two sentences together across a question or omit words in the middle), \
+and "segment_id": MUST be the EXACT integer inside [brackets] of that segment (check [0], [1], [2]... \
+carefully — NEVER default to 0 when the quote is in [1] or later).
 3. A symptom the patient denies ("مفيش سخونية") goes in "denied_symptoms", never in "symptoms".
 4. A doctor's question alone is NOT evidence. Only record what the patient confirms or states \
-(or what the doctor explicitly states as fact). Note: ASR/diarization may occasionally merge \
-overlapping speech or mislabel a patient's answer under (doctor) or (unknown); if a segment \
-contains a clear answer, denial ("لا مفيش كحة"), or first-person statement ("عندي وجع", "باخد ..."), \
-extract the answer while still ignoring the question itself.
+(or what the doctor explicitly states as fact). IMPORTANT: ASR/diarization may merge an entire \
+doctor-patient dialogue into one [0] (doctor) or [1] (patient) segment; if ANY segment (even labeled \
+doctor or unknown) contains patient answers, first-person complaints ("عندي حبوب...", "أنا عندي مشكلة..."), \
+or denials ("لا مفيش كحة", "لا ما عنديش..."), DO NOT skip them — extract every stated symptom, \
+denial, medication, allergy, and history item while still ignoring questions.
 5. Use null for anything not stated (dose, severity, duration, onset...). Never invent a dose.
 6. "name" (in symptoms/denied_symptoms) and "value" (in past_history/allergies/family_history/social_history) must use the standard English medical term (e.g. "chest pain", "hypertension", "penicillin allergy"); "name_ar" is the Arabic as said.
 7. Keep "duration" and "onset" as said ("يومين", "بعد الأكل"). If nothing is mentioned for a field, return [] (or null for chief_complaint).
@@ -79,11 +82,14 @@ FEWSHOT = [
                            "evidence": "مفيش سخونية", "segment_id": 1},
                           {"name": "vomiting", "name_ar": "ترجيع",
                            "evidence": "مفيش ترجيع", "segment_id": 2}]}),
-    ([_seg(0, "patient", "أنا عندي diabetes من سنتين وباخد metformin الصبح.")],
+    ([_seg(0, "patient", "أنا عندي diabetes من سنتين وباخد metformin الصبح."),
+      _seg(1, "doctor", "عندك حساسية من أدوية؟ أيوة عندي حساسية من البنسلين.")],
      {"past_history": [{"value": "diabetes", "duration": "سنتين",
                         "evidence": "عندي diabetes من سنتين", "segment_id": 0}],
       "medications": [{"name": "metformin", "dose": None, "frequency": "الصبح",
-                       "evidence": "باخد metformin الصبح", "segment_id": 0}]}),
+                       "evidence": "باخد metformin الصبح", "segment_id": 0}],
+      "allergies": [{"value": "penicillin allergy",
+                     "evidence": "عندي حساسية من البنسلين", "segment_id": 1}]}),
 ]
 
 

@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_06",
+  "language": "ar-EG",
+  "duration_s": 96.83,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.88,
+      "end": 1.72,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلاً، إزيك",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 1.72,
+      "end": 2.58,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "تعبت؟",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 5.59,
+      "end": 8.47,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "عندي وجع في صدري بألم كده.",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 9.15,
+      "end": 11.71,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب الوجع فين بالظبط؟",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 12.99,
+      "end": 16.13,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "في الجنب الشمال كده، جنب عظمة القص.",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 16.63,
+      "end": 18.03,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بيزيد مع حاجة معينة؟",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 18.03,
+      "end": 23.83,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة، لما باخد نفس عميق شوية أو برفع الصدر كده، بدوس عليه بإيدي بيوجعني أكتر شوية.",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 24.25,
+      "end": 27.59,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب الوجع بيروح لحتة تانية مثلا زي الضهر أو الفخذ؟",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 27.59,
+      "end": 28.85,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "لا لا لا، سبت في مكانه.",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 29.41,
+      "end": 32.27,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "في عرق أو ثاني أو دي نفس في الوجع؟",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 32.27,
+      "end": 33.09,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "لا، لا مش حاجة معينة.",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 33.53,
+      "end": 40.63,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب بتحس إنك أنت بتمشي أو تطلع، لا بس الوجع بيزيد أوي، بتتمرن إيه؟",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 40.63,
+      "end": 48.47,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "ملاكمة خدت بوكس جامد كده، منش في صدري بقاله أسبوع تقريبًا أو أسبوعين، في كحة وسخونة؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 48.47,
+      "end": 51.44,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "لا لا مفيش كحة وسخونة، طب بتاخد إيه",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 51.44,
+      "end": 55.6,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أدوية؟ لما الوجع بيزيد أوي باخد Brufen أو إيه عندك",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 55.6,
+      "end": 64.33,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "اي امراض مزمنة زي ضغط او سكر؟ لا لا ما عنديش اي حاجة من دي ولا باخد ولا عندي حساسية تمام هكش فعيف دي بقى",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 71.24,
+      "end": 74.08,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لما باظت هنا",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 77.86,
+      "end": 79.22,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "باظت الحتة دي بوجعك",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 83.31,
+      "end": 88.69,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوةً بالضبط كده، تمام، شكل التهب في الغدة الدرقية هنعمل",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 91.73,
+      "end": 95.01,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "هنعمل ECG للاحتياط ونبتدي من الملاحظات المسبقة",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

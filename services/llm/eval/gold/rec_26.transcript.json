@@ -1,0 +1,198 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_26",
+  "language": "ar-EG",
+  "duration_s": 64.61,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 1.94,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلا بك. إيه اللي حصل معاك؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 1.94,
+      "end": 5.66,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "الدكتور عندي تعب شديد في صدري والكوحة مستمرة وحاسس إني مش قادرة أتنفس كويس.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 5.74,
+      "end": 7.56,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب الأعراض دي بدأت من إمتى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 7.56,
+      "end": 10.04,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "من حوالي خمس أيام. وبتزيد يوم عن يوم.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 10.38,
+      "end": 11.8,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب عندك ارتفاع في الحرارة؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 11.8,
+      "end": 14.72,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آه، وصلت ل39 درجة وبحس برعشة في جسمي.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 15.2,
+      "end": 17.16,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب الكوحة نشفة ولا بيطلع معها بلغم؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 17.16,
+      "end": 20.44,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "بيطلع بلغم أصفر تقيل وساعات لونه بيكون ميل للغض.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 20.74,
+      "end": 22.22,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب بتحس بآلام في صدرك؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 22.22,
+      "end": 24.4,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آه، خصوصاً لما بأخد نفس عميق شوية أو",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 25.6,
+      "end": 28.6,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب عندك ضيق التنفس حتى وانت مرتاح؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 28.76,
+      "end": 30.38,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أه بحس إني محتاج تنفس بسرعة.",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 30.72,
+      "end": 33.68,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك تاريخ مرضي مع الربو أو أمراض الرئة؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 34.12,
+      "end": 35.82,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لا ما عنديش اي امراض مزمنة.",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 35.9,
+      "end": 36.44,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب الدخان؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 37.02,
+      "end": 38.86,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أه بقى لي حوالى عشر سنين بدخن.",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 38.86,
+      "end": 41.04,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب أخدت أي مضادات حيوية من نفسك؟",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 41.36,
+      "end": 42.06,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لا أخدت",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 42.06,
+      "end": 43.18,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "خافض حرارة بس.",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 43.64,
+      "end": 51.74,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "اه طيب هنقيس الأكسجين وهنطلب ونحتاج تحليل إضافي والأعراض ممكن تشير إلى",
+      "confidence": null
+    },
+    {
+      "id": 20,
+      "start": 55.86,
+      "end": 63.42,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "الأعراض دي ممكن تشير إلى النيومونيا ولازم نقيم التنفس بسرعة ونبدأ العلاج المناسب",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

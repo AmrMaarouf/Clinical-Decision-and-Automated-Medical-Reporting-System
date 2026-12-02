@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_25",
+  "chief_complaint": {
+    "evidence": "إيدي اليمين بتترعش لوحدها",
+    "segment_id": 1,
+    "value": "إيدي اليمين بتترعش"
+  },
+  "symptoms": [
+    {
+      "evidence": "إيدي اليمين بتترعش لوحدها وبقيت مش قادر أتحكم فيها زي الأول",
+      "segment_id": 1,
+      "name": "tremor",
+      "name_ar": "إيدي اليمين بتترعش",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "بقيت باخد وقت طويل جدا عشان ألبس يدوي أو أزر القميص",
+      "segment_id": 7,
+      "name": "difficulty dressing",
+      "name_ar": "صعوبة في اللبس",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "الخطوات بقت صغيرة جدًا، بس بحس إن رجلي بتتعب في المشي",
+      "segment_id": 9,
+      "name": "gait disturbance",
+      "name_ar": "الخطوات صغيرة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "خطي بقى صغير جدًا",
+      "segment_id": 11,
+      "name": "micrographia",
+      "name_ar": "خطي بقى صغير",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "خصوصًا في كتفي ورقبتي وبحس بصعوبة لما بحاول",
+      "segment_id": 13,
+      "name": "muscle stiffness",
+      "name_ar": "تعب العضلات",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "بقيت مش بشم رائحة كويس من",
+      "segment_id": 16,
+      "name": "anosmia",
+      "name_ar": "فقدان الشم",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

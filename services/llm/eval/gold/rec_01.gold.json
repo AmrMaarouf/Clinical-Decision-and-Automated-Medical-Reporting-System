@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_01",
+  "chief_complaint": {
+    "evidence": "عندي صداشة ريد جدا بيجيلي على فتراته، وبقى مش قادر فتح عيني",
+    "segment_id": 1,
+    "value": "صداع"
+  },
+  "symptoms": [
+    {
+      "evidence": "من حوالي سنة، بس آخر شهرين بقى بيتكرر أبضل",
+      "segment_id": 3,
+      "name": "headache",
+      "name_ar": "صداع",
+      "present": true,
+      "duration": "من حوالي سنة",
+      "severity": "شديد جدا",
+      "onset": null
+    },
+    {
+      "evidence": "ساعات بحس ان هراجع",
+      "segment_id": 9,
+      "name": "nausea",
+      "name_ar": "غثيان",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "جدا لازم اقفل النور",
+      "segment_id": 11,
+      "name": "photophobia",
+      "name_ar": "انزعاج من الضوء والأصوات",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ساعات بشوف النقط منورة وخطوب تتحرك قدام عين كده",
+      "segment_id": 13,
+      "name": "visual aura",
+      "name_ar": "نقط منورة وخطوط",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "قريبا كل ما الصداع يجي لي باخد مسكنات",
+      "segment_id": 19,
+      "name": "مسكنات",
+      "dose": null,
+      "frequency": "كل ما الصداع يجي لي"
+    }
+  ],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "ايوه ماما عندها صداع نصفي من سنين",
+      "segment_id": 17,
+      "value": "migraine",
+      "duration": null
+    }
+  ],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "allergies",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

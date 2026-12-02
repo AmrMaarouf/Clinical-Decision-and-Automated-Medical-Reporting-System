@@ -1,0 +1,198 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_02",
+  "language": "ar-EG",
+  "duration_s": 76.7,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.34,
+      "end": 2.26,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أهلا بحضرتك. إيه حصل؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 2.26,
+      "end": 5.84,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "رجل يمين متوجع فجأة وبتحس بألم شديد في السمانة.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 6.2,
+      "end": 8.22,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طب التورم ده بدأ إمتى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 8.22,
+      "end": 10.58,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "من يومين كده. بدأ يزول بشكل واضح.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 11.0,
+      "end": 14.74,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب التورم في الرجل كلها ولا في جزء معين؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 14.74,
+      "end": 17.2,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "يعني بص أكتر حاجة في السمانة وحوالي الكاحل.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 17.66,
+      "end": 20.54,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طب فيه أحمرار أو سخونة في المكان؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 20.54,
+      "end": 23.88,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة الرجل يمين عندي أكبر من الشمال وفيه أحمرار بسيط.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 24.38,
+      "end": 26.68,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طب الألم بيزيد لما بتيجي تمشي؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 26.68,
+      "end": 29.82,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة، بقى عندي صعوبة بحس بشد قوي في السمانة.",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 29.82,
+      "end": 33.34,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب إنت سافرتي مسافة طويلة أو عدت فترة من غير حركة؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 33.98,
+      "end": 37.66,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "ايوة كنت في رحلة التيرال حوالي توسعة عالية من اسبوع كده",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 37.66,
+      "end": 40.22,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب بتستخدمي الحبوب من إيه؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 40.34,
+      "end": 42.44,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة، بقالى سنتين بأستخدمه.",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 42.94,
+      "end": 45.34,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب حصلت جلطات قبل كده؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 45.34,
+      "end": 46.86,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "دي أول مرة",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 46.86,
+      "end": 50.04,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "عندك تاريخ عائلي مع الجلطات؟",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 50.72,
+      "end": 53.98,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة ماما حصل لها جلطة في رجلها من كام سنة كده",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 53.98,
+      "end": 74.16,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب لازم نعمل دوبلكس ألترا ساوند على أوردة الرجل بشكل عاجل وممكن نطلب D-dimer حسب التقييم في اشتباه DVT ثم بروكسيس وما ينفعش نأجل الفحص لو ظهر ضيق نفس أو ألم صدر لازم نتواصل قبل",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 74.16,
+      "end": 75.64,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "شكرا دكتور",
+      "confidence": null
+    },
+    {
+      "id": 20,
+      "start": 75.64,
+      "end": 76.24,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لعم",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

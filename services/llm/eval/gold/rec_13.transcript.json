@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_13",
+  "language": "ar-EG",
+  "duration_s": 72.22,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.78,
+      "end": 2.8,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلاً بحضرتك. إيه المشكلة اللي بتعاني منها؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 2.8,
+      "end": 6.44,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "يا دكتور عندي حرقان شديد في الصدر بعد الأكل، وبحس إن الأكل بيرجع لبطني.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 6.86,
+      "end": 8.28,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب، الموضوع ده بقى ليه وقت تقريبي؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 8.28,
+      "end": 10.9,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "يعني حوالي ست شهور وبيحصل تقريباً كل يوم.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 11.1,
+      "end": 13.08,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "الحرقان بيزيد في أوقات معينة طيب؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 13.08,
+      "end": 18.56,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أه، خصوصاً بعد العشاء، لما أنام على طول.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 19.12,
+      "end": 21.04,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتحس بمر أو حامض فوقك؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 21.04,
+      "end": 22.46,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أه، خصوصاً الصبح ولما أصحى.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 22.74,
+      "end": 24.06,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب، عندك صعوبة في البلع؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 24.06,
+      "end": 27.26,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "صعب، بحس إن الأكل بينزل بصعوبة بس بيوجعني",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 27.26,
+      "end": 28.56,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "من كحة متكررة؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 28.56,
+      "end": 31.8,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أو خصوصًا بالليل بحس إنسوتي بيكلمنا بحر الصبح",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 36.33,
+      "end": 38.41,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب بتحب الأكل الحار أو المقليات؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 39.07,
+      "end": 42.19,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "جدًا وبشرب قهوة كتير خلال اليوم",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 42.19,
+      "end": 44.65,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "وزود وزود آخر فترة؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 44.65,
+      "end": 47.13,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أو زدت حوالي عشر كل سنة في السنة اللي فاتت",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 48.68,
+      "end": 49.7,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتدخن طيب؟",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 50.04,
+      "end": 51.32,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أو حوالي عشر سجعات في",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 51.32,
+      "end": 51.66,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "اليوم",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 57.26,
+      "end": 70.3,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "تمام الاعراض دي ممكن تشير ان هو تقريبا جاستروسوفوجيل reflux disease هنقيم الحالة وممكن نحتاج بس منظر ابر جي اي اندوسكابي خصوصا بسبب صعوبة البلع عندك وهنحدد العلاج المناسب ان شاء الله",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

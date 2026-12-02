@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_09",
+  "chief_complaint": {
+    "evidence": "فقد الوعي",
+    "segment_id": 1,
+    "value": "فقد الوعي"
+  },
+  "symptoms": [
+    {
+      "evidence": "فقد الوعي",
+      "segment_id": 1,
+      "name": "loss of consciousness",
+      "name_ar": "فقد الوعي",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": "من حوالي شهرين كده"
+    },
+    {
+      "evidence": "إيدي ورجلي بتشنّوا جامد",
+      "segment_id": 5,
+      "name": "tremor",
+      "name_ar": "تشنّوا",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "تقريباً دقتين",
+      "segment_id": 7,
+      "name": "seizure",
+      "name_ar": "نوبة",
+      "present": true,
+      "duration": "دقتين",
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_16",
+  "language": "ar-EG",
+  "duration_s": 71.67,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.5,
+      "end": 2.66,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلا بحضرتك، إيه اللي جابك للعيادة؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 3.08,
+      "end": 8.42,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "صباح الخير يا دكتور، أنا عندي مشكلة حتى في مفاصل إيدي، بقيت مش قادر أستخدمها كويس.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 8.42,
+      "end": 9.94,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "المشكلة إيه بقى 2 مية إنتهى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 9.94,
+      "end": 16.48,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "من حوالي 5 شهور، بدأت الأول بحس إن صوابع إيدي اليمين بتوجعني، وبعد كده زادت في الشمال.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 17.08,
+      "end": 20.82,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتتحسّس المفاصل بتكون متجمدة أول ما تصحى من النوم؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 20.82,
+      "end": 24.6,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة، بس بحتاج أكتب من ساعة عشان نعرف حركة صوابعي إذا شكلها طبيعي.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 24.6,
+      "end": 26.26,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "فيه تورم في المفاصل",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 26.26,
+      "end": 30.74,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "إيه المفاصل اللي عند أصابع إيدي بتتورم وبتسخن شوية جدًا",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 30.74,
+      "end": 33.54,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "المشكلة طيب في الإيد واحدة ولا الاتنين",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 33.54,
+      "end": 35.18,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لكن تقريبًا بنفس الشكل",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 35.18,
+      "end": 38.1,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتقدر تمسك حاجات صغيرة زي الألم أو الكوباية",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 38.1,
+      "end": 41.32,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "بقيت بعاني جدا وساعدت الحالات بتوع إيدي أصلاً",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 41.32,
+      "end": 43.42,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتحس بتعب عام أو إرهاق مثلا",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 43.42,
+      "end": 44.72,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أنا بحس إني مهدد",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 44.72,
+      "end": 46.22,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "حتى من غير أي مجهود",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 46.22,
+      "end": 48.28,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "عندك أمراض مناعية في الليلة",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 48.28,
+      "end": 51.02,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "الخالتي عندها مرض مناعي بس مش عارف اسمه بالظبط",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 51.02,
+      "end": 52.58,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "جربت تاخد أي مسكنات",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 52.58,
+      "end": 57.4,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "إيه باخد مسكنات عادية بس المشكلة بترجع تاني عادي يعني بحس وجع تاني",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 57.4,
+      "end": 70.0,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "طيب هنطلب ريوماطايد فاكتور وانتي سي بي واسي ار واسي ار بي ونحتاج عشاعة المفاصل في اشتباه في ريوماطايد ارثريتز ونحدد تشخيص وفتة العلاج بناءا على",
+      "confidence": null
+    },
+    {
+      "id": 20,
+      "start": 70.0,
+      "end": 71.08,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "المفحص شوف إيه",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

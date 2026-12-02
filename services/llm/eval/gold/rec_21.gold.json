@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_21",
+  "chief_complaint": {
+    "evidence": "برجع كتير الصبح ومش قادر أأكل",
+    "segment_id": 1,
+    "value": "برجع كتير الصبح"
+  },
+  "symptoms": [
+    {
+      "evidence": "برجع كتير الصبح ومش قادر أأكل",
+      "segment_id": 1,
+      "name": "vomiting",
+      "name_ar": "برجع",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [
+    {
+      "evidence": "لا، مفيش نزيف ولا وجع",
+      "segment_id": 1,
+      "name": "bleeding",
+      "name_ar": "نزيف"
+    },
+    {
+      "evidence": "لا، مفيش نزيف ولا وجع",
+      "segment_id": 1,
+      "name": "abdominal pain",
+      "name_ar": "وجع"
+    }
+  ],
+  "past_history": [
+    {
+      "evidence": "الأول كان ولدك كيصرية من سنتين",
+      "segment_id": 1,
+      "value": "cesarean section",
+      "duration": null
+    }
+  ],
+  "medications": [
+    {
+      "evidence": "أخذ حمد الفلك كل يوم واحدة",
+      "segment_id": 1,
+      "name": "حمد الفلك",
+      "dose": null,
+      "frequency": "كل يوم واحدة"
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

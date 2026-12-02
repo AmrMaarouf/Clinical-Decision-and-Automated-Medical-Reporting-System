@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_23",
+  "chief_complaint": {
+    "evidence": "منخيري بتنزف دم كتير، ومن يوم من طلدت وانا كده التعريب",
+    "segment_id": 1,
+    "value": "منخيري بتنزف دم كتير"
+  },
+  "symptoms": [
+    {
+      "evidence": "منخيري بتنزف دم كتير، ومن يوم من طلدت وانا كده التعريب",
+      "segment_id": 1,
+      "name": "nosebleed",
+      "name_ar": "منخيري بتنزف دم",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أه تعبان دايمًا وساعات بدوخ بعد ما الدم ينزل",
+      "segment_id": 15,
+      "name": "fatigue",
+      "name_ar": "تعب",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أه تعبان دايمًا وساعات بدوخ بعد ما الدم ينزل",
+      "segment_id": 15,
+      "name": "dizziness",
+      "name_ar": "دوخة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [
+    {
+      "evidence": "لا ما فيش دم",
+      "segment_id": 13,
+      "name": "gingival bleeding",
+      "name_ar": "دم في اللثة"
+    }
+  ],
+  "past_history": [
+    {
+      "evidence": "أو قالولي عندي أنيميا من سنتين كده",
+      "segment_id": 17,
+      "value": "anemia",
+      "duration": "سنتين"
+    }
+  ],
+  "medications": [
+    {
+      "evidence": "لا باخد حديد بس",
+      "segment_id": 19,
+      "name": "حديد",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "أه، أبوي كمان منفره بيتنزف كتير",
+      "segment_id": 25,
+      "value": "nosebleed",
+      "duration": null
+    }
+  ],
+  "social_history": [],
+  "not_mentioned": [
+    "allergies",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

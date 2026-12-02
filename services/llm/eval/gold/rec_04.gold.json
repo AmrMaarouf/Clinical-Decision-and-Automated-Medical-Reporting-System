@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_04",
+  "chief_complaint": {
+    "evidence": "أنا بقالي فترة أحس بإرهاق شديد ومش قادرة أمام أي مجهود",
+    "segment_id": 0,
+    "value": "إرهاق شديد"
+  },
+  "symptoms": [
+    {
+      "evidence": "من حوالي خمس شهور كده، كل فترة أحس إنه بيزيد مع الوقت",
+      "segment_id": 0,
+      "name": "fatigue",
+      "name_ar": "إرهاق شديد",
+      "present": true,
+      "duration": "حوالي خمس شهور",
+      "severity": "شديد",
+      "onset": null
+    },
+    {
+      "evidence": "شعري بقى بيقع بشكل ملحوظ جدا",
+      "segment_id": 4,
+      "name": "hair loss",
+      "name_ar": "تساقط الشعر",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ووضعي بقى ضعيف ومكسر دايما بسرعة",
+      "segment_id": 4,
+      "name": "weakness",
+      "name_ar": "ضعف",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "بتكون غزيرة وبتستمر حواليً مثلا سبعة أيام",
+      "segment_id": 8,
+      "name": "heavy menstrual bleeding",
+      "name_ar": "غزيرة",
+      "present": true,
+      "duration": "سبعة أيام",
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [
+    {
+      "evidence": "هيموغلوبين وعندي قليل",
+      "segment_id": 13,
+      "value": "anemia",
+      "duration": null
+    }
+  ],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "medications",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

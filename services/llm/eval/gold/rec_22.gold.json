@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_22",
+  "chief_complaint": {
+    "evidence": "عندي ألم متكرر في منطقة المعدة",
+    "segment_id": 1,
+    "value": "ألم متكرر في منطقة المعدة"
+  },
+  "symptoms": [
+    {
+      "evidence": "حوالي أربع شهور وبيزيد تدريجياً",
+      "segment_id": 3,
+      "name": "abdominal pain",
+      "name_ar": "ألم في منطقة المعدة",
+      "present": true,
+      "duration": "أربع شهور",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "حتى لو أكلت كمية صغيرة بحيث إن بطني ملينة أيوة",
+      "segment_id": 9,
+      "name": "bloating",
+      "name_ar": "انتفاخ",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أيوة حصل مرتين بس من غير دم",
+      "segment_id": 11,
+      "name": "vomiting",
+      "name_ar": "ترجيع",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [
+    {
+      "evidence": "لا ملاحظتش أي تغير",
+      "segment_id": 13,
+      "name": "melena",
+      "name_ar": "تغير لون البراز"
+    }
+  ],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "باخد Ibuprofen (Brufen) كتير بسبب وجع في ظهري",
+      "segment_id": 15,
+      "name": "Ibuprofen (Brufen)",
+      "dose": null,
+      "frequency": "كتير"
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "past_history",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

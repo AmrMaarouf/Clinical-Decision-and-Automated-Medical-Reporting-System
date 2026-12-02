@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_12",
+  "language": "ar-EG",
+  "duration_s": 62.71,
+  "segments": [
+    {
+      "id": 0,
+      "start": 1.54,
+      "end": 3.38,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلا بحضرتك، إيه اللي مدايقك؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 3.38,
+      "end": 7.4,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "عندي ألم رهيم في صبع رجلي كبير، ومش قادر حتى ألمس الأرض برجلي.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 7.68,
+      "end": 9.0,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "الألم بدأ إمتى تقريبًا؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 9.0,
+      "end": 12.72,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "بدأ فجأة من امبارح، بالليل، صحيت من النوم، لقيت رجلي بتوجعني جدا.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 13.06,
+      "end": 14.4,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "فيه تورم في المفاصل؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 14.4,
+      "end": 17.34,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة، الصبع متورم وأحمر وسخن جدا.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 17.68,
+      "end": 19.92,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "الألم بيزيد لما تلمس المكان طيب؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 19.92,
+      "end": 22.74,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "جدا، حتى الجورب يتسعه لما بيلمس رجلي بيوجعني.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 23.18,
+      "end": 25.14,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "حصل لك نوبات شبه دي قبل كده؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 25.14,
+      "end": 28.04,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة حصلت مرتين خلال السنة اللي فاتت، بس المرة دي أشد.",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 28.32,
+      "end": 29.94,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "نظام أكلك عامل إزاي طيب؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 30.04,
+      "end": 33.64,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آآ باكل لحوم حمراء وكبدة كتير وبحب المأكولات البحرية.",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 34.14,
+      "end": 36.02,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب بتشربي مياه بشكل كافي؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 36.02,
+      "end": 39.64,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لا ساعات اليوم يخلص وأنا مش بأشرب ريكو بايتين.",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 39.9,
+      "end": 42.02,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب عندك ضغط أو مشاكل في الكلية؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 42.46,
+      "end": 47.36,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "آآ عندي ضغط وباخد أدوية لي والدكتور قال لي قبل كده إن وظائف الكلية محتاجة فحص.",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 47.64,
+      "end": 48.92,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب بتشربي اي كحول؟",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 48.92,
+      "end": 49.08,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لا.",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 49.5,
+      "end": 62.06,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب تمام هنفحص المفاصل وممكن نطلب سيرام يوريك أسد وحيانا نتحييل سائل المفاصل للتأكد من جوت باللورات اليورات واستبعاد العدوى فيه اشتباه في جوت أو نقرس يعني",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

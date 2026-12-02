@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_27",
+  "language": "ar-EG",
+  "duration_s": 74.61,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 2.22,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلا بيك، تفضل، إيه المشكلة عندك عشان النهاردة؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 2.22,
+      "end": 7.68,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أستاذ الدكتور، بقالي فترة بحس إني عطشان طول الوقت وبشرتي ما بتقش حتى لو مش عامل مجهود كبير.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 7.78,
+      "end": 9.06,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب الموضوع ده بقالي قد إيه؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 9.06,
+      "end": 12.58,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "تقريبًا ستة شهور، وفي الفترة الأخيرة بقيت أروح الحمام كتير خصوصًا بالليل.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 12.7,
+      "end": 14.1,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب لاحظت إن وزنك تغير؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 15.02,
+      "end": 18.48,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيو، وزني زاد حوالي سبعة كيلو مع إن مش باكل أكتر من الطبيعي.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 18.58,
+      "end": 21.42,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب بتحس بالجوع حتى بعد ما تاكل؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 21.42,
+      "end": 25.04,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوه ساعات باكل كبة كاملة وبعدها بساعتين أحس إن الجوع تاني.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 25.04,
+      "end": 27.42,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب في حد من عائلتك عنده مرض سكري؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 27.96,
+      "end": 31.22,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "ايوه والدي عنده سكر من أكتر من عشر سنين كده",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 31.22,
+      "end": 34.24,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب بتعمل أي نشاط رياضي بتجري كده؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 34.24,
+      "end": 37.46,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "بصراحة شغلي كله قاعد على المكتب ومش بتحرك كتير",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 37.97,
+      "end": 39.99,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "تمام نظام أكلك عامل",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 39.99,
+      "end": 40.31,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "ايه؟",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 40.86,
+      "end": 46.12,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "بآكل عيشتي، رز ومكرونة كتير، وبشرب عصير ومشروبات فواكه بشكل شبه طبي",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 46.12,
+      "end": 47.46,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك ضغط أو كوليسترول؟",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 47.46,
+      "end": 50.58,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "عندي ضغط مرتفع شوية بس مش ملتزم بالعلاج",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 50.58,
+      "end": 52.92,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "إنت بتاخد أي أدوية تانية؟",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 52.92,
+      "end": 54.62,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لا مش باخد حاجة من نظام",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 54.62,
+      "end": 73.98,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "تمام الاعراض والتاريخ العائلي اللي محتاجين نعمل بحوصات هنطلب تحليل fasting بلاد كولوكوز و HBA1C ولو النتائج اكدت التشخيص هنتابع خطة العلاج المناسبة وفي احتمال كبير يكون عندك طيب 2 diabetes احتمال كبير يكون عندك طيب 2 diabetes",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

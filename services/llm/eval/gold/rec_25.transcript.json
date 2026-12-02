@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_25",
+  "language": "ar-EG",
+  "duration_s": 91.91,
+  "segments": [
+    {
+      "id": 0,
+      "start": 1.1,
+      "end": 3.78,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أنا بحضرتك، تفضل، إيه اللي جابك النهاردة؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 4.59,
+      "end": 9.51,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "يا دكتور إيدي اليمين بتترعش لوحدها وبقيت مش قادر أتحكم فيها زي الأول.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 9.69,
+      "end": 10.91,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب الرعشة بدأت من إمتى.",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 11.07,
+      "end": 14.93,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "من حوالي سنة وكانت بسيطة في الأول بس بدأت تزيد.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 15.45,
+      "end": 19.47,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب الرعشة بتحصل وانت بتحرك إيدك ولا وانت مرتاح؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 19.47,
+      "end": 22.67,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أكتر حاجة بتحصل وانا قاعد ومش بعمل أي حاجة بإيدي.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 23.36,
+      "end": 26.08,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب لاحظت إن انت حركتك بقيت أبطأ؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 26.08,
+      "end": 31.4,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة بقيت باخد وقت طويل جدا عشان ألبس يدوي أو أزر القميص.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 31.52,
+      "end": 32.7,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب ماشي، إنتَ تغيرت؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 32.7,
+      "end": 37.74,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة بقيت أمشي، الخطوات بقت صغيرة جدًا، بس بحس إن رجلي بتتعب في المشي.",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 37.94,
+      "end": 41.14,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "حصل تغير في خطك أو حجم كتفك؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 41.38,
+      "end": 43.94,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة، خطي بقى صغير جدًا، مكانه زمان.",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 44.99,
+      "end": 47.89,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب، حسيت إن عضلتك متعبة؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 48.33,
+      "end": 51.93,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "أيوة، خصوصًا في كتفي ورقبتي وبحس بصعوبة لما بحاول.",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 51.93,
+      "end": 52.51,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عايز إيه في جسمك؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 52.75,
+      "end": 54.21,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "حسش ما عندك اتغيرت?",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 54.65,
+      "end": 57.71,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "اه فعلاً بقيت مش بشم رائحة كويس من",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 57.71,
+      "end": 58.03,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "فترة.",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 58.17,
+      "end": 59.17,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "بتنقّص عندنا إزاي؟",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 59.39,
+      "end": 63.33,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "اه ساعات بأتحرك بعنف أنا نهيم ومراتي بتقولي",
+      "confidence": null
+    },
+    {
+      "id": 20,
+      "start": 69.96,
+      "end": 72.34,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "ومرّتي بتقولي إن بتتكلم وبضرب كتير في الهب",
+      "confidence": null
+    },
+    {
+      "id": 21,
+      "start": 72.34,
+      "end": 90.52,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "طيب محتاجين نقيم تقييم عصبي متخصص وفحص الحركة أو التوازن. العرض ممكن يشير إلى Parkinson disease أو مرض باركنسون، والتشخيص بيعتمد بشكل أساسي على الفحص السريري واستبعاد الأسباب الأخرى",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

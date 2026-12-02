@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_08",
+  "chief_complaint": {
+    "evidence": "عندي وجع شديد من ناحية اليمين فوق بطني ومش بيروح",
+    "segment_id": 1,
+    "value": "وجع شديد من ناحية اليمين فوق بطني"
+  },
+  "symptoms": [
+    {
+      "evidence": "يعني من يومين وبدأ بعد ما كلت",
+      "segment_id": 3,
+      "name": "abdominal pain",
+      "name_ar": "وجع",
+      "present": true,
+      "duration": "يومين",
+      "severity": "شديد",
+      "onset": "بعد ما كلت"
+    },
+    {
+      "evidence": "رجعت مرتين ومش قادر أكل كويس",
+      "segment_id": 7,
+      "name": "vomiting",
+      "name_ar": "ترجيع",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "حرارتي وصلت لـ 38 ونص",
+      "segment_id": 9,
+      "name": "fever",
+      "name_ar": "حرارة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "البول بقى أغمق شوية بس العين صفرة",
+      "segment_id": 11,
+      "name": "dark urine",
+      "name_ar": "البول أغمق",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "البول بقى أغمق شوية بس العين صفرة",
+      "segment_id": 11,
+      "name": "jaundice",
+      "name_ar": "العين صفرة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "زودت حوالي 12 كيلو خلال السنة اللي فاتت",
+      "segment_id": 17,
+      "name": "weight gain",
+      "name_ar": "زيادة الوزن",
+      "present": true,
+      "duration": "السنة اللي فاتت",
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [
+    {
+      "evidence": "من سنة تقريباً وقالوا لي عندي حصوات صغيرة في المرارة",
+      "segment_id": 15,
+      "value": "gallstones",
+      "duration": "من سنة تقريباً"
+    }
+  ],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "medications",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_10",
+  "chief_complaint": {
+    "evidence": "أنا بقالي فترة حاسس بإرهاق شريب جداً، ومش قادر أعمل شغلي زي الأول",
+    "segment_id": 0,
+    "value": "إرهاق شديد"
+  },
+  "symptoms": [
+    {
+      "evidence": "أنا بقالي فترة حاسس بإرهاق شريب جداً",
+      "segment_id": 0,
+      "name": "fatigue",
+      "name_ar": "إرهاق شديد",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "رجلي بتورم خصوصاً عند الكاحل كده",
+      "segment_id": 0,
+      "name": "edema",
+      "name_ar": "تورم",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "وبصح الصبح ألاقي وشي منفق",
+      "segment_id": 0,
+      "name": "facial swelling",
+      "name_ar": "وشي منفق",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ساعات بحس ان كمية تبول قلت وخصوصا بالليل بدخل الحمام اكتر من مرة",
+      "segment_id": 2,
+      "name": "nocturia",
+      "name_ar": "التبول بالليل",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "شهيتي قلت جداً",
+      "segment_id": 4,
+      "name": "loss of appetite",
+      "name_ar": "فقدان شهية",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "وساعات بحث بغثيان تخصون الصباح",
+      "segment_id": 4,
+      "name": "nausea",
+      "name_ar": "غثيان",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [
+    {
+      "evidence": "عندي ضغط من حوالي 8 سنين كده",
+      "segment_id": 2,
+      "value": "hypertension",
+      "duration": "8 سنين"
+    },
+    {
+      "evidence": "عندي طايب 2 دياباتيز من 5 سنين كده",
+      "segment_id": 3,
+      "value": "diabetes",
+      "duration": "5 سنين"
+    }
+  ],
+  "medications": [
+    {
+      "evidence": "باخد مسكنات للظهر تقريباً كل يوم",
+      "segment_id": 4,
+      "name": "مسكنات",
+      "dose": null,
+      "frequency": "تقريباً كل يوم"
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

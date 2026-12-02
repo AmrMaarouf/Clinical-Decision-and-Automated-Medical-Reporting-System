@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_15",
+  "chief_complaint": {
+    "evidence": "تعبان ومرهق من أسبوعين وبروح الحمام كتيد قوي بالليل",
+    "segment_id": 0,
+    "value": "تعبان ومرهق"
+  },
+  "symptoms": [
+    {
+      "evidence": "تعبان ومرهق من أسبوعين",
+      "segment_id": 0,
+      "name": "fatigue",
+      "name_ar": "تعبان ومرهق",
+      "present": true,
+      "duration": "أسبوعين",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "بروح الحمام كتيد قوي بالليل",
+      "segment_id": 0,
+      "name": "nocturia",
+      "name_ar": "التبول الليلي",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "عطشام طول الوقت وبشرة مية كتير",
+      "segment_id": 0,
+      "name": "polydipsia",
+      "name_ar": "عطش",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "شوية زغلالة مش دايما",
+      "segment_id": 0,
+      "name": "blurred vision",
+      "name_ar": "زغلالة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [
+    {
+      "evidence": "في وجع في الصدر أو دي تنفس؟ لا مفيش",
+      "segment_id": 0,
+      "name": "chest pain",
+      "name_ar": "وجع في الصدر"
+    },
+    {
+      "evidence": "في وجع في الصدر أو دي تنفس؟ لا مفيش",
+      "segment_id": 0,
+      "name": "shortness of breath",
+      "name_ar": "ضيق تنفس"
+    }
+  ],
+  "past_history": [
+    {
+      "evidence": "عندي Diabetes من 10 سنين",
+      "segment_id": 0,
+      "value": "diabetes",
+      "duration": "10 سنين"
+    }
+  ],
+  "medications": [
+    {
+      "evidence": "باخد Metaformin 500 مراتين في اليوم",
+      "segment_id": 0,
+      "name": "Metaformin",
+      "dose": "500",
+      "frequency": "مراتين في اليوم"
+    },
+    {
+      "evidence": "وأملوديبين 5 ملي الصفر",
+      "segment_id": 0,
+      "name": "أملوديبين",
+      "dose": "5 ملي",
+      "frequency": "الصفر"
+    }
+  ],
+  "allergies": [
+    {
+      "evidence": "عندي حساسية من إنسولين بيطلع لي طفح في جسمي",
+      "segment_id": 2,
+      "value": "insulin allergy",
+      "duration": null
+    }
+  ],
+  "family_history": [
+    {
+      "evidence": "أمي عندها سكر",
+      "segment_id": 5,
+      "value": "diabetes",
+      "duration": null
+    }
+  ],
+  "social_history": [
+    {
+      "evidence": "علبة سجائر في اليوم من 20 سنة",
+      "segment_id": 4,
+      "value": "smoking",
+      "duration": "20 سنة"
+    }
+  ],
+  "not_mentioned": [],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

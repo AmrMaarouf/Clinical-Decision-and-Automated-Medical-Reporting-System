@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_18",
+  "chief_complaint": {
+    "evidence": "وقعت وأنا بقع من 3 أيام، وربطت المنطقة ورم وبتوجع علي",
+    "segment_id": 1,
+    "value": "ورم ووجع بعد الوقوع"
+  },
+  "symptoms": [
+    {
+      "evidence": "وقعت وأنا بقع من 3 أيام، وربطت المنطقة ورم وبتوجع علي",
+      "segment_id": 1,
+      "name": "pain",
+      "name_ar": "وجع",
+      "present": true,
+      "duration": "3 أيام",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ورم",
+      "segment_id": 1,
+      "name": "swelling",
+      "name_ar": "ورم",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "شوية سخونية بس في مكان الورم",
+      "segment_id": 7,
+      "name": "local warmth",
+      "name_ar": "سخونية في مكان الورم",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [
+    {
+      "evidence": "كان عندي وجع في ظهري من سنة وعملت أشعة وطلع عندي disc",
+      "segment_id": 13,
+      "value": "back pain",
+      "duration": "سنة"
+    }
+  ],
+  "medications": [
+    {
+      "evidence": "Brufen رُباميت مرتين في اليوم",
+      "segment_id": 11,
+      "name": "Brufen",
+      "dose": "400",
+      "frequency": "مرتين في اليوم"
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

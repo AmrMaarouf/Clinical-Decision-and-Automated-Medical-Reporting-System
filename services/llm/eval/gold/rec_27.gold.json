@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_27",
+  "chief_complaint": {
+    "evidence": "بحس إني عطشان طول الوقت",
+    "segment_id": 1,
+    "value": "عطشان"
+  },
+  "symptoms": [
+    {
+      "evidence": "بحس إني عطشان طول الوقت",
+      "segment_id": 1,
+      "name": "polydipsia",
+      "name_ar": "عطشان",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "بشرتي ما بتقش",
+      "segment_id": 1,
+      "name": "dry skin",
+      "name_ar": "بشرتي ما بتقش",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أروح الحمام كتير خصوصًا بالليل",
+      "segment_id": 3,
+      "name": "polyuria",
+      "name_ar": "أروح الحمام كتير",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "وزني زاد حوالي سبعة كيلو",
+      "segment_id": 5,
+      "name": "weight gain",
+      "name_ar": "وزني زاد حوالي سبعة كيلو",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أحس إن الجوع تاني",
+      "segment_id": 7,
+      "name": "increased appetite",
+      "name_ar": "أحس إن الجوع تاني",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [
+    {
+      "evidence": "ضغط مرتفع شوية",
+      "segment_id": 16,
+      "value": "hypertension",
+      "duration": null
+    }
+  ],
+  "medications": [],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "والدي عنده سكر من أكتر من عشر سنين كده",
+      "segment_id": 9,
+      "value": "diabetes",
+      "duration": null
+    }
+  ],
+  "social_history": [
+    {
+      "evidence": "شغلي كله قاعد على المكتب",
+      "segment_id": 11,
+      "value": "sedentary lifestyle",
+      "duration": null
+    },
+    {
+      "evidence": "بآكل عيشتي، رز ومكرونة كتير، وبشرب عصير ومشروبات فواكه بشكل شبه طبي",
+      "segment_id": 14,
+      "value": "high carbohydrate diet",
+      "duration": null
+    }
+  ],
+  "not_mentioned": [
+    "denied_symptoms",
+    "medications",
+    "allergies"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_17",
+  "chief_complaint": {
+    "evidence": "عندي ألم شديد جداً في الجزء العلوي من بطني",
+    "segment_id": 1,
+    "value": "ألم شديد جداً في الجزء العلوي من بطني"
+  },
+  "symptoms": [
+    {
+      "evidence": "عندي ألم شديد جداً في الجزء العلوي من بطني، ومش قادر أستحمله",
+      "segment_id": 1,
+      "name": "abdominal pain",
+      "name_ar": "ألم في الجزء العلوي من بطني",
+      "present": true,
+      "duration": null,
+      "severity": "شديد جداً",
+      "onset": null
+    },
+    {
+      "evidence": "رجعت حوالي أربع مرات، ومش قادر أحتفظ بالأكل",
+      "segment_id": 9,
+      "name": "vomiting",
+      "name_ar": "رجعت",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "عندي سخونة",
+      "segment_id": 11,
+      "name": "fever",
+      "name_ar": "سخونة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "وبحس برعشة كده في جسم",
+      "segment_id": 11,
+      "name": "shivering",
+      "name_ar": "رعشة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [
+    {
+      "evidence": "عندي حصى في المرارة من فترة",
+      "segment_id": 13,
+      "value": "gallstones",
+      "duration": null
+    },
+    {
+      "evidence": "الدكتور قال لي من كام شهر إنها عالية",
+      "segment_id": 17,
+      "value": "hypertension",
+      "duration": null
+    }
+  ],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [
+    {
+      "evidence": "لا مش بشرب خالص",
+      "segment_id": 15,
+      "value": "no alcohol",
+      "duration": null
+    }
+  ],
+  "not_mentioned": [
+    "denied_symptoms",
+    "medications",
+    "allergies",
+    "family_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

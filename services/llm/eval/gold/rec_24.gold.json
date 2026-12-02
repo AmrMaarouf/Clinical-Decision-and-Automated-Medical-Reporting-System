@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_24",
+  "chief_complaint": {
+    "evidence": "عندي ألم شديد جداً وقت الدورة الشهرية لدرجة اتنى مش بعرف راح الجامعة",
+    "segment_id": 0,
+    "value": "ألم شديد جداً وقت الدورة الشهرية"
+  },
+  "symptoms": [
+    {
+      "evidence": "يعني من حوالي ثلاث سنين بس كل سنة بيبقى أصعب من اللي قبلها",
+      "segment_id": 0,
+      "name": "dysmenorrhea",
+      "name_ar": "ألم شديد وقت الدورة الشهرية",
+      "present": true,
+      "duration": "حوالي ثلاث سنين",
+      "severity": "شديد جداً",
+      "onset": null
+    },
+    {
+      "evidence": "أه خصوصًا لما بدخل أثناء التبرز وقت الدورة الشهرية",
+      "segment_id": 3,
+      "name": "painful defecation",
+      "name_ar": "ألم أثناء التبرز",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "طيب عندك ألم أثناء العلاقة الزوجية؟ أه أه",
+      "segment_id": 3,
+      "name": "dyspareunia",
+      "name_ar": "ألم أثناء العلاقة الزوجية",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أه وفي نزيف أكتر من الطبيعي في أول يومين",
+      "segment_id": 3,
+      "name": "heavy menstrual bleeding",
+      "name_ar": "نزيف غزير",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "شوية بتخفف الألم بس مش بتخلص منه",
+      "segment_id": 2,
+      "name": "المسكنات العادية",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "كانت الكبيرة (أختي) تشخصت بنفس المرض من سنتين",
+      "segment_id": 4,
+      "value": "endometriosis",
+      "duration": null
+    }
+  ],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "allergies",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

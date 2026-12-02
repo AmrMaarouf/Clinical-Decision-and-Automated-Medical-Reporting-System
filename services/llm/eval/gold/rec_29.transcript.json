@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_29",
+  "language": "ar-EG",
+  "duration_s": 88.4,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.72,
+      "end": 3.58,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلاً بيكي تفضل. إيه المشكلة عندك؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 3.58,
+      "end": 7.5,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "يا دكتورة أنا عندي بقعة غريبة قوي في جلدي ومش عارف سببها.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 8.0,
+      "end": 9.9,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب البقعة دي ظهرت من إمتى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 9.9,
+      "end": 15.32,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "يعني من حوالي سنة وبدأت في الكوع وبعد كده ظهرت في الركب وفروة الراس.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 15.8,
+      "end": 17.82,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب شكل البقعة دي عمنا إزاي؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 17.82,
+      "end": 22.42,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "بتكون حمراء وعليها كشور بيضاء وسمكاء وسميكة كده.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 22.86,
+      "end": 25.18,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طب بتحس بحكة في الأمكان دي؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 25.18,
+      "end": 30.64,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة خصوصاً بالليل وساعات الجلد بيتشقق وينزل منه دم بصير.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 35.04,
+      "end": 38.74,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "ساعات تتحسن لفترة وبعدها ترجع بشكل أكبر",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 38.74,
+      "end": 42.68,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "لحزت أي تغييف أزافرك شكلها بتغير",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 42.68,
+      "end": 47.86,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "ضوافري بقت فيها خفر صغيرة كده وبدأت تتغير في شكلها",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 47.86,
+      "end": 49.92,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "حد في العيلة عنده نفس المشكلة",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 50.66,
+      "end": 53.78,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "والدي عنده مرق جلدي شبيه كده",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 56.92,
+      "end": 60.28,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب بتلاحظ ان الموضوع بي زيت مع التوتر؟",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 60.62,
+      "end": 64.18,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "ايوه لما ببقى مضغوط في الشغل كده بتنتشر اكتر",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 64.18,
+      "end": 66.34,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك الم او تورم في المفاصل؟",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 66.86,
+      "end": 71.7,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "ساعات اصابة بتوجعني و بتكون متيبسة الصبح كده",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 71.73,
+      "end": 85.29,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "احنا محتاجين ان نفحصل الجلد والازافر والمفاصل الاعراض دي ممكن تكون صدفية يعني ممكن يكون فيه ارتباط بالالتهاب المفاصل الصدفي نحتاج بردل عليك بعد الكشف نحدده",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 85.29,
+      "end": 86.77,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "تمام يا دكتور شبهان",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 86.77,
+      "end": 87.43,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "تمام",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

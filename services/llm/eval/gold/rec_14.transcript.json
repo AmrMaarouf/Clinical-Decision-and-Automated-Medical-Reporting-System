@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_14",
+  "language": "ar-EG",
+  "duration_s": 72.53,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.14,
+      "end": 2.24,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "صباح الخير، تفضّل لي إيه مدعيك؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 2.24,
+      "end": 6.48,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "صباح النور يا دكتور، أنا حاسة إني تعبانة طول الوقت ومفيش عندي طاقة أعمل أي حاجة.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 6.56,
+      "end": 8.36,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "التعب ده بدأ من إمتى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 8.36,
+      "end": 12.32,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "من حوالي 8 أسابيع، وكل شهر بحس إن الموضوع بيزيد.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 12.72,
+      "end": 13.94,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "نومك عامل إزاي طيب؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 13.94,
+      "end": 17.66,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "يعني بنام حوالي 9 ساعات، وبرضه بصحة كويسة أنا مرهقة.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 18.2,
+      "end": 20.06,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "لو حسيت بأي تغيير في وزنك؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 20.06,
+      "end": 23.6,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة زدت حوالي 10 كيلو، ولا إني قلتلي، تقريباً زي ما هو.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 24.48,
+      "end": 27.0,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتحس بالبرد حتى لو الجو مش حار؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 27.0,
+      "end": 29.74,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أو صعب بحس إن إيدي ورجلي يبصوا على العين طول الوقت",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 29.74,
+      "end": 31.86,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "في أي مشاكل في شعرك أو جلدك",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 31.86,
+      "end": 34.64,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "شعري يوقع بشكل ملحوظ وجلدي بقى ناشف جدا",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 42.67,
+      "end": 44.15,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك إمساك متكرر",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 44.75,
+      "end": 47.37,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوه بحس إن الهضم عندي بقى ابتدى من زمان",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 49.53,
+      "end": 50.25,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أيوه",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 50.25,
+      "end": 53.98,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "اماما عندها ايوه اماما عندها",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 53.98,
+      "end": 55.72,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "هيبوثيرويدزم وبتاخد علاج",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 55.72,
+      "end": 72.29,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "تمام هنطلب تحليل TSH وفريد تي فور وممكن نعمل ممكن نحتاج نعمل سايرايد انتي باديل والاعراض دي بتخلينا نشك في هايبو سايرويدزن ونأكد تشخيص بالتحليل قبل ما ندعل العلاج",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

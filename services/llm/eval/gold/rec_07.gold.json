@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_07",
+  "chief_complaint": {
+    "evidence": "مش قادر أخد نفس كويس",
+    "segment_id": 0,
+    "value": "مش قادر أخد نفس كويس"
+  },
+  "symptoms": [
+    {
+      "evidence": "مش قادر أخد نفس كويس",
+      "segment_id": 0,
+      "name": "shortness of breath",
+      "name_ar": "مش قادر أخد نفس كويس",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "كحة نشفة وتزيد جدا بالليل",
+      "segment_id": 0,
+      "name": "cough",
+      "name_ar": "كحة",
+      "present": true,
+      "duration": null,
+      "severity": "تزيد جدا بالليل",
+      "onset": null
+    },
+    {
+      "evidence": "صوت صفير",
+      "segment_id": 0,
+      "name": "wheezing",
+      "name_ar": "صفير",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "عندها ربو من وهي صغيرة",
+      "segment_id": 3,
+      "value": "asthma",
+      "duration": null
+    }
+  ],
+  "social_history": [
+    {
+      "evidence": "أنا مش بدخن",
+      "segment_id": 3,
+      "value": "non-smoker",
+      "duration": null
+    }
+  ],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

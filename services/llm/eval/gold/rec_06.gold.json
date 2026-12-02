@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_06",
+  "chief_complaint": {
+    "evidence": "عندي وجع في صدري بألم كده",
+    "segment_id": 2,
+    "value": "وجع في صدري"
+  },
+  "symptoms": [
+    {
+      "evidence": "منش في صدري بقاله أسبوع تقريبًا أو أسبوعين",
+      "segment_id": 12,
+      "name": "chest pain",
+      "name_ar": "وجع في صدري",
+      "present": true,
+      "duration": "أسبوع تقريبًا أو أسبوعين",
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [
+    {
+      "evidence": "لا لا مفيش كحة وسخونة",
+      "segment_id": 13,
+      "name": "cough",
+      "name_ar": "كحة"
+    },
+    {
+      "evidence": "لا لا مفيش كحة وسخونة",
+      "segment_id": 13,
+      "name": "fever",
+      "name_ar": "سخونة"
+    }
+  ],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "لما الوجع بيزيد أوي باخد Brufen",
+      "segment_id": 14,
+      "name": "Brufen",
+      "dose": null,
+      "frequency": "لما الوجع بيزيد أوي"
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "past_history",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

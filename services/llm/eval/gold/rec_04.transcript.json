@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_04",
+  "language": "ar-EG",
+  "duration_s": 77.75,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 10.68,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أهلا بيكي، تفضلي قولى تعبك؟ أنا بقالي فترة أحس بإرهاق شديد ومش قادرة أمام أي مجهود. طيب، التعب ده بقى من إمتى؟ يعني من حوالي خمس شهور كده، كل فترة أحس إنه بيزيد مع الوقت.",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 10.82,
+      "end": 14.54,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "طيب، بتحسي بدوخة أو إن نفسك يتضيق أو إن تتعب؟",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 14.54,
+      "end": 25.74,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "آآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآ�",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 25.74,
+      "end": 28.88,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "طيب شعرك ووجهك حالته إيه؟",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 28.88,
+      "end": 34.1,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "شعري بقى بيقع بشكل ملحوظ جدا ووضعي بقى ضعيف ومكسر دايما بسرعة",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 34.1,
+      "end": 36.1,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "طيب نظام اكلك عامل ايه؟",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 36.1,
+      "end": 39.36,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "يعني مش باكل كتير، مواظب أكلي خضار ومقرونة وكذا",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 39.36,
+      "end": 40.88,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "طيب الدورة الشهرية عندك غزيرة؟",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 41.68,
+      "end": 44.42,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "يعني أه بتكون غزيرة وبتستمر حواليً مثلا سبعة أيام",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 44.42,
+      "end": 47.48,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "طيب بتاخدي أي vitamin أو مكملات حديد؟",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 47.48,
+      "end": 49.68,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "لا عمري ما أخدت مكملات حديد",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 49.68,
+      "end": 51.02,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "لمّا تتصور الدم عبلي كده؟",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 51.02,
+      "end": 53.78,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "من سنة تقريبًا كده، دكتورة، قلتلي إن",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 53.78,
+      "end": 56.14,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "هيموغلوبين وعندي قليل إيه",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 56.14,
+      "end": 77.62,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب تمام بصي هطلب منك حاجات تعمال هالي هنعمل CBC وهنعمل serum iron وهنعمل TIPC عشان نحدد مستوى الحديد والهاموجلبين عندك في اشتباه في iron في اشتباه ان انت يكون عندك iron deficiency anemia وهنحدد سبب نصر حديد والعلاج المناسك",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

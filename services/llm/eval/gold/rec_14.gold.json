@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_14",
+  "chief_complaint": {
+    "evidence": "أنا حاسة إني تعبانة طول الوقت",
+    "segment_id": 1,
+    "value": "تعبانة طول الوقت"
+  },
+  "symptoms": [
+    {
+      "evidence": "من حوالي 8 أسابيع",
+      "segment_id": 3,
+      "name": "fatigue",
+      "name_ar": "تعب",
+      "present": true,
+      "duration": "8 أسابيع",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "زدت حوالي 10 كيلو",
+      "segment_id": 7,
+      "name": "weight gain",
+      "name_ar": "زيادة وزن",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "شعري يوقع بشكل ملحوظ",
+      "segment_id": 11,
+      "name": "hair loss",
+      "name_ar": "شعري يوقع",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "جلدي بقى ناشف جدا",
+      "segment_id": 11,
+      "name": "dry skin",
+      "name_ar": "جلدي ناشف",
+      "present": true,
+      "duration": null,
+      "severity": "جدا",
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "هيبوثيرويدزم وبتاخد علاج",
+      "segment_id": 16,
+      "value": "hypothyroidism",
+      "duration": null
+    }
+  ],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

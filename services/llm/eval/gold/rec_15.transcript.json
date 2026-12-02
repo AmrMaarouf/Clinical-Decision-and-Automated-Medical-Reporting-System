@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_15",
+  "language": "ar-EG",
+  "duration_s": 63.39,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 35.24,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أهلا عني حاج، إيه اللي تعبك؟ تعبان ومرهق من أسبوعين وبروح الحمام كتيد قوي بالليل. بتعطش كتير؟ آه، عطشام طول الوقت وبشرة مية كتير. طيب والنظر؟ شوية زغلالة مش دايما. في وجع في الصدر أو دي تنفس؟ لا مفيش. عندك أي أمراض مزمنة؟ عندي Diabetes من 10 سنين وبريشر عادي كمان. بتاخد عدوية؟ باخد Metaformin 500 مراتين في اليوم وأملوديبين 5 ملي الصفر. تمتزم عليهم طيب؟ اوه بس ساعات بنصق جرعة بتاع تلمسها كده",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 35.24,
+      "end": 36.94,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "عندك حساسية من أي دواء؟",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 36.94,
+      "end": 42.56,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أوه عندي حساسية من إنسولين بيطلع لي طفح في جسمي",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 44.02,
+      "end": 45.88,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "بتدخن طيب؟",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 45.88,
+      "end": 49.24,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أوه علبة سجائر في اليوم من 20 سنة",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 49.24,
+      "end": 60.36,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "حد في العيلة عنده سكر؟ أمي عندها سكر تمام. هنعمل تحليل سكر صايم وسكر تراكومي HbA1c وبعد النتيجة عدل لك الجرعة",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 60.36,
+      "end": 61.82,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "ولازم تبطل تدخين",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

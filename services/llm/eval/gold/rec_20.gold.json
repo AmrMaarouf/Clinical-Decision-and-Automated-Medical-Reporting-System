@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_20",
+  "chief_complaint": {
+    "evidence": "عندي ألم شديد في بطني",
+    "segment_id": 0,
+    "value": "ألم شديد في بطني"
+  },
+  "symptoms": [
+    {
+      "evidence": "يعني من حوالي 14 ساعة وكل شوية بيزيد",
+      "segment_id": 0,
+      "name": "abdominal pain",
+      "name_ar": "ألم بطني",
+      "present": true,
+      "duration": "حوالي 14 ساعة",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "حرارتي حوالي 38 درجة",
+      "segment_id": 0,
+      "name": "fever",
+      "name_ar": "حرارة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "عندي فقدان شهية شديدة",
+      "segment_id": 0,
+      "name": "loss of appetite",
+      "name_ar": "فقدان شهية",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "أخدت مسكن عادي بس الألم أحس إنه مستمر",
+      "segment_id": 0,
+      "name": "مسكن",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

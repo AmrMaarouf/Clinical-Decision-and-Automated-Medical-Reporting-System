@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_03",
+  "language": "ar-EG",
+  "duration_s": 96.19,
+  "segments": [
+    {
+      "id": 0,
+      "start": 0.0,
+      "end": 2.46,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "صباح الخير، تفضلي، إيه حسيت بيه؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 2.56,
+      "end": 7.94,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "صباح النور يا دكتور، أنا بقالي فترة بحس بتنميل غريب في إيدي ورجلي، ومش بيكون موجود طول الوقت.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 8.44,
+      "end": 11.02,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "تمام، التنميل ده بدأ من إمتى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 11.02,
+      "end": 15.52,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "من حوالي سنة كده بيظهر كام أسبوع، وبعد كده بيختفي ويرجع تاني.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 16.08,
+      "end": 18.28,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بيظهر في ناحية معينة من جسمك؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 46.66,
+      "end": 48.06,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "آآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآ",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 76.64,
+      "end": 78.04,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "يسخن او بعد مجهود؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 80.18,
+      "end": 95.76,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "وممكن نحتاج تحليل السقل النخاي وفحوصات إضافية الأعراض دي تخلينا نشك في multiple sclerosis أو التصلب المتعدد ولازم نستبعد أسباب تانية قبل تأكيد التشغيص",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

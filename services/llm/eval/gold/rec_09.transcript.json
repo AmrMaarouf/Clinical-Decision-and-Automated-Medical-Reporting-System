@@ -1,0 +1,153 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_09",
+  "language": "ar-EG",
+  "duration_s": 91.34,
+  "segments": [
+    {
+      "id": 0,
+      "start": 1.68,
+      "end": 3.76,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أهلا بك تفضلي، إيه اللي حصل معك؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 3.76,
+      "end": 8.12,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "يا دكتورة، أنا حضرتك وصمار له أن فاكي أبا فقد الوعي، وبقاش فاكر أيها اللي حصل.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 8.62,
+      "end": 10.54,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "أول مرة حصلت لك إمتى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 10.54,
+      "end": 14.94,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "من حوالي شهرين كده، وقتها كنت قاعدة مع صحابي ووقفت على الأرض، من غير أي سبب.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 15.0,
+      "end": 16.76,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "اللي كانوا معكي قالوا لك إيه اللي حصل؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 16.76,
+      "end": 21.38,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "قالوا لي إن الجسم بدأ يتحرق بشكل غريب كده وإيدي ورجلي بتشنّوا جامد.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 21.82,
+      "end": 23.34,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "النوبة استمرت قد إيه؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 23.34,
+      "end": 28.08,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "تقريباً دقتين، يعني بدأت مش مركزة ومش فاهم أنا فيه إيه ولا أي حاجة.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 28.18,
+      "end": 29.88,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "حصل إنك عضيت لسانك أثناء النوبة؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 30.28,
+      "end": 33.48,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "ايوه لقيت الجنبي مبروح بعد ما فقت.",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 33.82,
+      "end": 35.8,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "حصل فقدان للتحكم في البول؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 39.12,
+      "end": 42.24,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "طيب حصل أي فقدان للتحكم في البول أو كده؟",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 74.98,
+      "end": 76.38,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "آآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآآ",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 76.38,
+      "end": 81.08,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "مراجعة للدماغ ونقاييم الحالة عند دكتور مخ وعصاب",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 83.29,
+      "end": 88.55,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "الوصف ده للأسف ممكن يشير لإصابة ولازم نحدد نوع المرض وسببها إن شاء الله",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 88.55,
+      "end": 89.21,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "إن شكراً",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

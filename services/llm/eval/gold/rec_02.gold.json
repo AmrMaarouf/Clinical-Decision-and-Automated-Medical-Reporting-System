@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_02",
+  "chief_complaint": {
+    "evidence": "رجل يمين متوجع فجأة وبتحس بألم شديد في السمانة",
+    "segment_id": 1,
+    "value": "ألم وتورم في الرجل اليمين"
+  },
+  "symptoms": [
+    {
+      "evidence": "رجل يمين متوجع فجأة وبتحس بألم شديد في السمانة",
+      "segment_id": 1,
+      "name": "calf pain",
+      "name_ar": "ألم شديد في السمانة",
+      "present": true,
+      "duration": null,
+      "severity": "شديد",
+      "onset": null
+    },
+    {
+      "evidence": "من يومين كده",
+      "segment_id": 3,
+      "name": "leg swelling",
+      "name_ar": "تورم",
+      "present": true,
+      "duration": "يومين",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "الرجل يمين عندي أكبر من الشمال وفيه أحمرار بسيط",
+      "segment_id": 7,
+      "name": "redness",
+      "name_ar": "أحمرار",
+      "present": true,
+      "duration": null,
+      "severity": "بسيط",
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "بقالى سنتين بأستخدمه",
+      "segment_id": 13,
+      "name": "حبوب",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "ماما حصل لها جلطة في رجلها من كام سنة كده",
+      "segment_id": 17,
+      "value": "thrombosis",
+      "duration": null
+    }
+  ],
+  "social_history": [
+    {
+      "evidence": "كنت في رحلة التيرال حوالي توسعة عالية من اسبوع كده",
+      "segment_id": 11,
+      "value": "recent long travel",
+      "duration": null
+    }
+  ],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "allergies"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

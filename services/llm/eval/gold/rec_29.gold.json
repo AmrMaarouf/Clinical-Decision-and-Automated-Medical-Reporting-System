@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_29",
+  "chief_complaint": {
+    "evidence": "عندي بقعة غريبة قوي في جلدي",
+    "segment_id": 1,
+    "value": "بقعة غريبة"
+  },
+  "symptoms": [
+    {
+      "evidence": "يعني من حوالي سنة وبدأت في الكوع وبعد كده ظهرت في الركب وفروة الراس",
+      "segment_id": 3,
+      "name": "rash",
+      "name_ar": "بقعة غريبة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": "من حوالي سنة"
+    },
+    {
+      "evidence": "أيوة خصوصاً بالليل وساعات الجلد بيتشقق وينزل منه دم بصير",
+      "segment_id": 7,
+      "name": "itching",
+      "name_ar": "حكة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": "بالليل"
+    },
+    {
+      "evidence": "أيوة خصوصاً بالليل وساعات الجلد بيتشقق وينزل منه دم بصير",
+      "segment_id": 7,
+      "name": "skin cracking",
+      "name_ar": "تشقق",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أيوة خصوصاً بالليل وساعات الجلد بيتشقق وينزل منه دم بصير",
+      "segment_id": 7,
+      "name": "bleeding",
+      "name_ar": "دم",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ضوافري بقت فيها خفر صغيرة كده وبدأت تتغير في شكلها",
+      "segment_id": 10,
+      "name": "nail pitting",
+      "name_ar": "خفر",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ساعات اصابة بتوجعني و بتكون متيبسة الصبح كده",
+      "segment_id": 16,
+      "name": "joint pain",
+      "name_ar": "ألم المفاصل",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ساعات اصابة بتوجعني و بتكون متيبسة الصبح كده",
+      "segment_id": 16,
+      "name": "morning stiffness",
+      "name_ar": "تيبس الصبح",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "والدي عنده مرق جلدي شبيه كده",
+      "segment_id": 12,
+      "value": "psoriasis",
+      "duration": null
+    }
+  ],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

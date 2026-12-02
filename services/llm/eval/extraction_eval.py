@@ -213,7 +213,15 @@ def main() -> int:
     for i, (tr, gold) in enumerate(cases):
         if i > 0 and args.delay > 0:
             time.sleep(args.delay)
-        pred = run_extraction(tr, model=model)
+        for attempt in range(5):
+            try:
+                pred = run_extraction(tr, model=model)
+                break
+            except Exception as exc:
+                if "429" in str(exc) and attempt < 4:
+                    time.sleep(20)
+                    continue
+                raise
         pairs.append((pred, gold))
 
     summary = evaluate_predictions(pairs)

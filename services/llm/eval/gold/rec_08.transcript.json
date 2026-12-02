@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_08",
+  "language": "ar-EG",
+  "duration_s": 79.41,
+  "segments": [
+    {
+      "id": 0,
+      "start": 1.97,
+      "end": 3.75,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "أهلا بيكي. إيه اللي تعبك؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 3.75,
+      "end": 8.49,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "عندي وجع شديد من ناحية اليمين فوق بطني ومش بيروح",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 8.85,
+      "end": 10.11,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "الألم بدأ إمتى؟",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 10.11,
+      "end": 13.67,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "يعني من يومين وبدأ بعد ما كلت",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 14.21,
+      "end": 16.31,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب الألم مستمر ولا بيجي على فترات؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 16.31,
+      "end": 19.65,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "مستمله بقاره ساعات وساعات بحس إنه بيمتدر حد كتش ديمان.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 20.78,
+      "end": 23.78,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب عندك غثيان أو قيء؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 23.78,
+      "end": 26.5,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "رجعت مرتين ومش قادر أكل كويس.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 27.02,
+      "end": 29.66,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب أنت عندك ارتفاع في درجة الحرارة؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 29.66,
+      "end": 32.44,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "أه، حرارتي وصلت لـ 38 ونص",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 33.48,
+      "end": 36.72,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "لاحظت أي تغيير في لون البول أو العين؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 36.72,
+      "end": 39.04,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "البول بقى أغمق شوية بس العين صفرة",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 41.99,
+      "end": 45.05,
+      "speaker": "SPEAKER_01",
+      "role": "unknown",
+      "text": "هصلك مبادرة أم متابعة بكده؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 45.05,
+      "end": 48.41,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "أه، كان بيجي لي وجع بعد الأكل ويروح بعد ساعتين تقريباً",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 48.41,
+      "end": 50.73,
+      "speaker": "SPEAKER_01",
+      "role": "unknown",
+      "text": "عملتي صورة على البطن بكده؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 50.82,
+      "end": 55.1,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "من سنة تقريباً وقالوا لي عندي حصوات صغيرة في المرارة",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 55.3,
+      "end": 58.56,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب، وزنك زاد بسرعة الفترة الأخيرة؟",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 58.56,
+      "end": 61.16,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "زودت حوالي 12 كيلو خلال السنة اللي فاتت",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 61.19,
+      "end": 76.91,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "تمام هنحتاجنا من الابدوينال التراساوند والسي بي سي وليفر فونكشن تست ونقيم الحالة بشكل عادي الاعراض دي ممكن تشير لأكيوت كروريستيكس او التهاب بالمضالح",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 76.91,
+      "end": 78.65,
+      "speaker": "SPEAKER_02",
+      "role": "patient",
+      "text": "تمام، شكراً",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}

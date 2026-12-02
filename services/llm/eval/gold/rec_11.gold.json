@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_11",
+  "chief_complaint": {
+    "evidence": "عيني الجميل واجعاني وحاس انها نشفة قوي من ثلاثة أيام",
+    "segment_id": 2,
+    "value": "وجع وجفاف في العين"
+  },
+  "symptoms": [
+    {
+      "evidence": "عيني الجميل واجعاني وحاس انها نشفة قوي من ثلاثة أيام",
+      "segment_id": 2,
+      "name": "eye pain",
+      "name_ar": "وجع العين",
+      "present": true,
+      "duration": "ثلاثة أيام",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "عيني الجميل واجعاني وحاس انها نشفة قوي من ثلاثة أيام",
+      "segment_id": 2,
+      "name": "dry eye",
+      "name_ar": "نشفة",
+      "present": true,
+      "duration": "ثلاثة أيام",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "كن في حاجة بتشكيني كده عندما يفتحها وقفلها",
+      "segment_id": 2,
+      "name": "foreign body sensation",
+      "name_ar": "حاجة تحت جفنك",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "ب بديني جامت بس هم بقدرش ببص في الشمس",
+      "segment_id": 2,
+      "name": "photophobia",
+      "name_ar": "النور بيدايك",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "شوية زغلالة في العين دي",
+      "segment_id": 2,
+      "name": "blurred vision",
+      "name_ar": "زغلالة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "الدماغ كلها بتصدع لو في هوا او برد",
+      "segment_id": 2,
+      "name": "headache",
+      "name_ar": "صداع",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [
+    {
+      "evidence": "بس مفيش إفراز صفرة ولا حاجة",
+      "segment_id": 2,
+      "name": "eye discharge",
+      "name_ar": "إفرازات"
+    }
+  ],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "حطيت قطرة مرتبة بس ما كبتش فرق",
+      "segment_id": 3,
+      "name": "قطرة مرتبة",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [],
+  "not_mentioned": [
+    "past_history",
+    "allergies",
+    "family_history",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

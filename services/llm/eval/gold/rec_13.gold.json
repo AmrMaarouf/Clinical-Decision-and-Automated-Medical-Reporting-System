@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_13",
+  "chief_complaint": {
+    "evidence": "يا دكتور عندي حرقان شديد في الصدر بعد الأكل",
+    "segment_id": 1,
+    "value": "حرقان شديد في الصدر"
+  },
+  "symptoms": [
+    {
+      "evidence": "يعني حوالي ست شهور",
+      "segment_id": 3,
+      "name": "heartburn",
+      "name_ar": "حرقان",
+      "present": true,
+      "duration": "ست شهور",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "وبحس إن الأكل بيرجع لبطني",
+      "segment_id": 1,
+      "name": "regurgitation",
+      "name_ar": "الأكل بيرجع",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "صعب، بحس إن الأكل بينزل بصعوبة بس بيوجعني",
+      "segment_id": 9,
+      "name": "difficulty swallowing",
+      "name_ar": "صعوبة البلع",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أو زدت حوالي عشر كل سنة في السنة اللي فاتت",
+      "segment_id": 15,
+      "name": "weight gain",
+      "name_ar": "زيادة الوزن",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [],
+  "allergies": [],
+  "family_history": [],
+  "social_history": [
+    {
+      "evidence": "أو حوالي عشر سجعات في",
+      "segment_id": 17,
+      "value": "smoking",
+      "duration": null
+    }
+  ],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "medications",
+    "allergies",
+    "family_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

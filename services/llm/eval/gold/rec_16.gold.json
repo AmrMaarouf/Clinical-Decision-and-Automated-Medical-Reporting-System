@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_16",
+  "chief_complaint": {
+    "evidence": "أنا عندي مشكلة حتى في مفاصل إيدي، بقيت مش قادر أستخدمها كويس.",
+    "segment_id": 1,
+    "value": "مشكلة في مفاصل إيدي"
+  },
+  "symptoms": [
+    {
+      "evidence": "من حوالي 5 شهور، بدأت الأول بحس إن صوابع إيدي اليمين بتوجعني",
+      "segment_id": 3,
+      "name": "joint pain",
+      "name_ar": "صوابع إيدي بتوجعني",
+      "present": true,
+      "duration": "حوالي 5 شهور",
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "أيوة، بس بحتاج أكتب من ساعة عشان نعرف حركة صوابعي إذا شكلها طبيعي",
+      "segment_id": 5,
+      "name": "morning stiffness",
+      "name_ar": "مفاصل متجمدة",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    },
+    {
+      "evidence": "المفاصل اللي عند أصابع إيدي بتتورم وبتسخن شوية جدًا",
+      "segment_id": 7,
+      "name": "joint swelling",
+      "name_ar": "المفاصل بتتورم",
+      "present": true,
+      "duration": null,
+      "severity": null,
+      "onset": null
+    }
+  ],
+  "denied_symptoms": [],
+  "past_history": [],
+  "medications": [
+    {
+      "evidence": "باخد مسكنات عادية",
+      "segment_id": 18,
+      "name": "مسكنات",
+      "dose": null,
+      "frequency": null
+    }
+  ],
+  "allergies": [],
+  "family_history": [
+    {
+      "evidence": "الخالتي عندها مرض مناعي",
+      "segment_id": 16,
+      "value": "autoimmune disease",
+      "duration": null
+    }
+  ],
+  "social_history": [],
+  "not_mentioned": [
+    "denied_symptoms",
+    "past_history",
+    "allergies",
+    "social_history"
+  ],
+  "dropped": [],
+  "meta": {
+    "model": "human-curated",
+    "prompt_version": "gold-v1",
+    "temperature": 0.0
+  }
+}

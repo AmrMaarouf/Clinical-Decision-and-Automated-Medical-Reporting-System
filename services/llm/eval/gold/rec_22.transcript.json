@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "case_id": "rec_22",
+  "language": "ar-EG",
+  "duration_s": 76.17,
+  "segments": [
+    {
+      "id": 0,
+      "start": 2.93,
+      "end": 5.43,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "ألم بطنك، تفضل إيه اللي تعبك؟",
+      "confidence": null
+    },
+    {
+      "id": 1,
+      "start": 5.43,
+      "end": 9.13,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "يا دكتور عندي ألم متكرر في منطقة المعدة وبيزيد فوق الصبح شوية.",
+      "confidence": null
+    },
+    {
+      "id": 2,
+      "start": 9.49,
+      "end": 10.99,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "الألم ده مستمر وبقله عادي.",
+      "confidence": null
+    },
+    {
+      "id": 3,
+      "start": 11.39,
+      "end": 14.01,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "حوالي أربع شهور وبيزيد تدريجياً.",
+      "confidence": null
+    },
+    {
+      "id": 4,
+      "start": 14.09,
+      "end": 16.25,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "بتحس بالألم ده قبل الأكل ولا بعد أكل؟",
+      "confidence": null
+    },
+    {
+      "id": 5,
+      "start": 16.25,
+      "end": 20.01,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "ساعات بيظهر بعد الأكل بساعتين أو ثلاثة وساعات بيصحيني من النوم بالليل.",
+      "confidence": null
+    },
+    {
+      "id": 6,
+      "start": 20.39,
+      "end": 22.55,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "ده لما تاكل حاجة الألم ده بيخف؟",
+      "confidence": null
+    },
+    {
+      "id": 7,
+      "start": 22.55,
+      "end": 26.43,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة ساعات لما باكل أو بشرب لبن بحس إنه هين شوية وبعدها يرجع تاني.",
+      "confidence": null
+    },
+    {
+      "id": 8,
+      "start": 26.95,
+      "end": 29.23,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "عندك الإحساس بالانتفاخ أو إن بطنك متضخم؟",
+      "confidence": null
+    },
+    {
+      "id": 9,
+      "start": 30.13,
+      "end": 33.27,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة حتى لو أكلت كمية صغيرة بحيث إن بطني ملينة أيوة.",
+      "confidence": null
+    },
+    {
+      "id": 10,
+      "start": 33.27,
+      "end": 35.99,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "حصل معك كوى قبل كده؟ رجعت؟",
+      "confidence": null
+    },
+    {
+      "id": 11,
+      "start": 36.29,
+      "end": 38.51,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة حصل مرتين بس من غير دم.",
+      "confidence": null
+    },
+    {
+      "id": 12,
+      "start": 39.76,
+      "end": 42.02,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "لون البراز تغير أو بقى أسود؟",
+      "confidence": null
+    },
+    {
+      "id": 13,
+      "start": 42.28,
+      "end": 43.66,
+      "speaker": "SPEAKER_01",
+      "role": "doctor",
+      "text": "لا ملاحظتش أي تغير.",
+      "confidence": null
+    },
+    {
+      "id": 14,
+      "start": 44.54,
+      "end": 47.92,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "تاخد مسكنات زي Ibuprofen (Brufen) أو Aspirin بشكل مستمر؟",
+      "confidence": null
+    },
+    {
+      "id": 15,
+      "start": 48.1,
+      "end": 50.8,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "أيوة باخد Ibuprofen (Brufen) كتير بسبب وجع في ظهري.",
+      "confidence": null
+    },
+    {
+      "id": 16,
+      "start": 53.7,
+      "end": 54.3,
+      "speaker": "SPEAKER_00",
+      "role": "patient",
+      "text": "ااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااااا",
+      "confidence": null
+    },
+    {
+      "id": 17,
+      "start": 54.3,
+      "end": 55.08,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "ماذا بذلك؟",
+      "confidence": null
+    },
+    {
+      "id": 18,
+      "start": 55.08,
+      "end": 57.74,
+      "speaker": "SPEAKER_01",
+      "role": "patient",
+      "text": "لا دي أول مرة أكشف بسبب المشكلة دي",
+      "confidence": null
+    },
+    {
+      "id": 19,
+      "start": 58.0,
+      "end": 74.28,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "طيب انا احتاج نعمل اختبار اتش H. pylori وممكن نطلب ابر جي اي انتسكوبي حسب تقييم الحالة بصوا فيه اشتباه انه ده يكون بابتك الكردوسيس ومهم برضه انه نحن نقع استخدام مسكنات لانه ممكن تكون سبب كحفة المعدة",
+      "confidence": null
+    }
+  ],
+  "role_method": "hybrid+llm"
+}
