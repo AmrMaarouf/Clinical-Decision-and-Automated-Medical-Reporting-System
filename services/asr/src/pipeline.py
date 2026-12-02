@@ -195,7 +195,7 @@ def _get_asr():
         _asr_model = WhisperModel(
             WHISPER_MODEL,
             device=device,
-            compute_type="float16" if device == "cuda" else "int8",
+            compute_type=os.getenv("ASR_COMPUTE_TYPE") or ("float16" if device == "cuda" else "int8"),
         )
     return _asr_model
 
@@ -253,7 +253,7 @@ Fix words that are clearly misheard. English medical terms, drug names and test 
 STRICT RULES:
 - Keep Egyptian dialect. Do NOT translate Arabic to English. Keep fillers. Do NOT add information.
 - NEVER remove, add, or flip negation words (لا، مفيش، مش، معنديش، عمري ما).
-Input is {"items": [{"id": int, "text": str}]}. Return ONLY {"items": [{"id": int, "text": str}]} with the same ids."""
+Input is {"items": [{"id": int, "text": str}]}. Return ONLY valid JSON: {"items": [{"id": int, "text": str}]} with the same ids."""
 
 ROLE_SYSTEM = """Below is a transcript of a medical consultation in Egyptian Arabic. Speakers are anonymous labels.
 Assign each label: "Doctor", "Patient", or "Other".
@@ -261,7 +261,7 @@ Exactly one label must be "Doctor" and at least one must be "Patient".
 Return ONLY JSON such as {"SPEAKER_00": "Doctor", "SPEAKER_01": "Patient"}."""
 
 SPLIT_SYSTEM = """You receive words of a doctor-patient consultation in Egyptian Arabic, each with an index (index:word).
-Return ONLY {"turns": [{"start": <index>, "speaker": "Doctor" | "Patient" | "Other"}]}.
+Return ONLY valid JSON: {"turns": [{"start": <index>, "speaker": "Doctor" | "Patient" | "Other"}]}.
 The first item must start at the first index."""
 
 HINT_NOTE = "\nTokens like <V1> mark where audio voice detector believes a different voice starts. Use as weak hint only."
@@ -273,14 +273,15 @@ class OpenAICompatLLM:
         self.client = OpenAI(
             base_url=os.environ["LLM_BASE_URL"],
             api_key=os.environ["LLM_API_KEY"],
+            default_headers={"Accept-Encoding": "gzip, deflate"},
         )
         self.model_name = os.environ["LLM_MODEL"]
 
-    def ask(self, system: str, user: str, max_tokens: int = 2048, json_mode: bool = True) -> str:
+    def ask(self, system: str, user: str, max_tokens: int = 4096, json_mode: bool = True) -> str:
         kw = dict(
             model=self.model_name,
             temperature=0,
-            max_tokens=max_tokens,
+            max_tokens=max(max_tokens, 4096),
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},

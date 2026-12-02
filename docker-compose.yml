@@ -48,6 +48,7 @@ services:
       UPLOAD_DIR: /data/uploads
       XRAY_URL: http://xray:8000
       ASR_URL: http://asr:8000
+      LLM_URL: http://llm:8000
     volumes:
       - uploads:/data/uploads
 

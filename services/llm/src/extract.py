@@ -40,14 +40,17 @@ Rules:
 2. Every item needs "evidence": a VERBATIM quote copied exactly from the segment text, \
 and "segment_id": the number in brackets of the segment that contains it.
 3. A symptom the patient denies ("مفيش سخونية") goes in "denied_symptoms", never in "symptoms".
-4. A doctor's question is NOT evidence. Only record what the patient confirms or states \
-(or what the doctor explicitly states as fact).
+4. A doctor's question alone is NOT evidence. Only record what the patient confirms or states \
+(or what the doctor explicitly states as fact). Note: ASR/diarization may occasionally merge \
+overlapping speech or mislabel a patient's answer under (doctor) or (unknown); if a segment \
+contains a clear answer, denial ("لا مفيش كحة"), or first-person statement ("عندي وجع", "باخد ..."), \
+extract the answer while still ignoring the question itself.
 5. Use null for anything not stated (dose, severity, duration, onset...). Never invent a dose.
 6. "name" (in symptoms/denied_symptoms) and "value" (in past_history/allergies/family_history/social_history) must use the standard English medical term (e.g. "chest pain", "hypertension", "penicillin allergy"); "name_ar" is the Arabic as said.
 7. Keep "duration" and "onset" as said ("يومين", "بعد الأكل"). If nothing is mentioned for a field, return [] (or null for chief_complaint).
 8. Do not diagnose and do not suggest treatment.
 9. "evidence" must be a verbatim span from the segment that supports the item AND includes the details you recorded for it (for example its duration, frequency or dose). Keep it as short as possible, but never cut those details off. Never include a negated or unrelated part.
-10. "chief_complaint.value" and every "name_ar" must stay in Arabic exactly as the speaker said it. A medication "name" must be exactly as the speaker said it. Do not translate or standardize brand names.
+10. "chief_complaint.value" and every "name_ar" MUST stay in Arabic exactly as the speaker said it (NEVER translate "chief_complaint.value" into English). A medication "name" must stay as the speaker said it (do not translate or replace brand names).
 11. Egyptian Arabic clinical terms: نهجان/ضيق نفس = "shortness of breath", رعشة = "shivering", سخونية = "fever", دوخة = "dizziness", حرقان في المعدة = "heartburn", مغص = "abdominal cramps", إسهال = "diarrhea", ترجيع = "vomiting", ضغط/ضغط عالي = "hypertension", سكر = "diabetes".
 """
 
@@ -67,12 +70,15 @@ FEWSHOT = [
       "medications": [{"name": "بنادول", "dose": None, "frequency": "لما بحتاجه",
                        "evidence": "باخد بنادول لما بحتاجه", "segment_id": 3}]}),
     ([_seg(0, "doctor", "عندك سخونية أو رعشة؟"),
-      _seg(1, "patient", "لا مفيش سخونية بس عندي كحة من إمبارح.")],
+      _seg(1, "patient", "لا مفيش سخونية بس عندي كحة من إمبارح."),
+      _seg(2, "doctor", "في ترجيع؟ لا مفيش ترجيع.")],
      {"chief_complaint": {"value": "كحة", "evidence": "عندي كحة من إمبارح", "segment_id": 1},
       "symptoms": [{"name": "cough", "name_ar": "كحة", "present": True, "onset": "من إمبارح",
                     "evidence": "عندي كحة من إمبارح", "segment_id": 1}],
       "denied_symptoms": [{"name": "fever", "name_ar": "سخونية",
-                           "evidence": "مفيش سخونية", "segment_id": 1}]}),
+                           "evidence": "مفيش سخونية", "segment_id": 1},
+                          {"name": "vomiting", "name_ar": "ترجيع",
+                           "evidence": "مفيش ترجيع", "segment_id": 2}]}),
     ([_seg(0, "patient", "أنا عندي diabetes من سنتين وباخد metformin الصبح.")],
      {"past_history": [{"value": "diabetes", "duration": "سنتين",
                         "evidence": "عندي diabetes من سنتين", "segment_id": 0}],

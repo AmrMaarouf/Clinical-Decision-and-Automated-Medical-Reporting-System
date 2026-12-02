@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 from mica_schemas import Extraction, Labs, Report, Transcript, Xray
 
-from .db import SessionLocal, UploadedFile
+from .db import Artifact, SessionLocal, UploadedFile
 from .storage import upload_dir
 
 # Execution order. A stage only runs after the ones it depends on (see main.py).
@@ -88,8 +88,46 @@ def _run_asr(case_id: str) -> dict:
                          "ASR_TIMEOUT_S", "600", Transcript)
 
 
+def _load_artifact(case_id: str, stage: str) -> dict | None:
+    with SessionLocal() as db:
+        row = db.get(Artifact, (case_id, stage))
+        return row.data if row is not None else None
+
+
+def _llm_post(path: str, payload: dict, model) -> dict:
+    url = os.getenv("LLM_URL", "http://llm:8000").rstrip("/") + path
+    timeout = float(os.getenv("LLM_TIMEOUT_S", "120"))
+    response = httpx.post(url, json=payload, timeout=timeout)
+    response.raise_for_status()
+    return model.model_validate(response.json()).model_dump(mode="json")
+
+
+def _run_extract(case_id: str) -> dict:
+    transcript = _load_artifact(case_id, "asr")
+    if transcript is None:
+        raise FileNotFoundError(f"no asr artifact found for case {case_id}")
+    return _llm_post("/run", transcript, Extraction)
+
+
+def _run_report(case_id: str) -> dict:
+    extraction = _load_artifact(case_id, "extract")
+    if extraction is None:
+        raise FileNotFoundError(f"no extract artifact found for case {case_id}")
+    payload = {
+        "extraction": extraction,
+        "labs": _load_artifact(case_id, "labs"),
+        "xray": _load_artifact(case_id, "xray"),
+    }
+    return _llm_post("/report", payload, Report)
+
+
 # stage -> function that calls the real service (stages not listed are not connected yet)
-REAL_STAGES = {"xray": _run_xray, "asr": _run_asr}
+REAL_STAGES = {
+    "xray": _run_xray,
+    "asr": _run_asr,
+    "extract": _run_extract,
+    "report": _run_report,
+}
 
 
 def run_stage(stage: str, case_id: str) -> dict:
@@ -101,7 +139,7 @@ def run_stage(stage: str, case_id: str) -> dict:
     if not is_fake(stage):
         if stage in REAL_STAGES:
             return REAL_STAGES[stage](case_id)
-        # TODO: connect the other stages the same way (labs, llm)
+        # TODO: connect labs the same way
         raise NotImplementedError(f"{stage}: real service not connected yet (set {flag}=1)")
 
     # pretend the model takes time, so polling /tasks/{id} shows progress
