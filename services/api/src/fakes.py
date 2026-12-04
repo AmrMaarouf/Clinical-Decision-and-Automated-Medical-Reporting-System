@@ -1,8 +1,8 @@
-"""Fake pipeline stages.
+"""Pipeline stages: fake (fixtures) or real (HTTP call to the teammate's service).
 
-Each stage returns the matching fixture (validated against its schema) instead
-of running a real model. When a teammate's real service is ready, the real call
-goes where `NotImplementedError` is raised below, and nothing else changes.
+Fake mode returns the matching fixture (validated against its schema).
+Real mode (the stage's *_FAKE=0) calls the service and validates its answer
+against the same schema, so a wrong shape fails loudly here.
 """
 import json
 import os
@@ -46,6 +46,7 @@ def is_fake(stage: str) -> bool:
     return os.getenv(flag, "1") == "1"
 
 
+# ------------------------------------------------ services that take an uploaded FILE
 def _call_service(label: str, kind: str, case_id: str, url_env: str, default_url: str,
                   timeout_env: str, default_timeout: str, model) -> dict:
     """Send the latest uploaded file of this kind to a real service
@@ -88,46 +89,50 @@ def _run_asr(case_id: str) -> dict:
                          "ASR_TIMEOUT_S", "600", Transcript)
 
 
-def _load_artifact(case_id: str, stage: str) -> dict | None:
+# ------------------------------------------------ services that take the OUTPUT of earlier stages
+def _get_artifact(case_id: str, stage: str):
+    """The saved JSON output of an earlier stage of this case, or None."""
     with SessionLocal() as db:
         row = db.get(Artifact, (case_id, stage))
-        return row.data if row is not None else None
+        return row.data if row else None
 
 
-def _llm_post(path: str, payload: dict, model) -> dict:
+def _post_json(path: str, payload: dict, model) -> dict:
+    """POST a JSON body to the llm service and validate the answer against the schema."""
     url = os.getenv("LLM_URL", "http://llm:8000").rstrip("/") + path
-    timeout = float(os.getenv("LLM_TIMEOUT_S", "120"))
+    timeout = float(os.getenv("LLM_TIMEOUT_S", "300"))
     response = httpx.post(url, json=payload, timeout=timeout)
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        # keep the error type, but add the service's own message (e.g. "ValueError: bad model output")
+        raise httpx.HTTPStatusError(
+            f"{exc} | {response.text[:300]}", request=exc.request, response=exc.response
+        ) from exc
     return model.model_validate(response.json()).model_dump(mode="json")
 
 
 def _run_extract(case_id: str) -> dict:
-    transcript = _load_artifact(case_id, "asr")
+    transcript = _get_artifact(case_id, "asr")
     if transcript is None:
-        raise FileNotFoundError(f"no asr artifact found for case {case_id}")
-    return _llm_post("/run", transcript, Extraction)
+        raise FileNotFoundError("no transcript for this case (the asr stage must finish first)")
+    return _post_json("/run", transcript, Extraction)
 
 
 def _run_report(case_id: str) -> dict:
-    extraction = _load_artifact(case_id, "extract")
+    extraction = _get_artifact(case_id, "extract")
     if extraction is None:
-        raise FileNotFoundError(f"no extract artifact found for case {case_id}")
-    payload = {
-        "extraction": extraction,
-        "labs": _load_artifact(case_id, "labs"),
-        "xray": _load_artifact(case_id, "xray"),
-    }
-    return _llm_post("/report", payload, Report)
+        raise FileNotFoundError("no extraction for this case (the extract stage must finish first)")
+    payload = {"extraction": extraction}
+    for stage in ("labs", "xray"):          # optional: the report says "not mentioned" without them
+        data = _get_artifact(case_id, stage)
+        if data is not None:
+            payload[stage] = data
+    return _post_json("/report", payload, Report)
 
 
 # stage -> function that calls the real service (stages not listed are not connected yet)
-REAL_STAGES = {
-    "xray": _run_xray,
-    "asr": _run_asr,
-    "extract": _run_extract,
-    "report": _run_report,
-}
+REAL_STAGES = {"xray": _run_xray, "asr": _run_asr, "extract": _run_extract, "report": _run_report}
 
 
 def run_stage(stage: str, case_id: str) -> dict:
@@ -139,7 +144,7 @@ def run_stage(stage: str, case_id: str) -> dict:
     if not is_fake(stage):
         if stage in REAL_STAGES:
             return REAL_STAGES[stage](case_id)
-        # TODO: connect labs the same way
+        # TODO: labs (the labs service has no POST /run yet)
         raise NotImplementedError(f"{stage}: real service not connected yet (set {flag}=1)")
 
     # pretend the model takes time, so polling /tasks/{id} shows progress
