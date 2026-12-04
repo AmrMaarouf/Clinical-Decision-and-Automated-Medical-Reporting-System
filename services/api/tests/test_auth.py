@@ -1,0 +1,151 @@
+import os
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import jwt
+import pytest
+from fastapi.testclient import TestClient
+
+from src.auth import get_current_user, hash_password, verify_password
+from src.db import SessionLocal, User
+from src.main import app
+
+client = TestClient(app)
+PASSWORD = "correct-horse-123"
+
+
+@pytest.fixture(autouse=True)
+def real_login(fake_login, monkeypatch):
+    """Depends on fake_login so it runs after it, then switches the fake login off."""
+    app.dependency_overrides.pop(get_current_user, None)
+    monkeypatch.setenv("FAKE_DELAY_S", "0")
+
+
+def make_user(role="doctor"):
+    username = f"{role}_{uuid.uuid4().hex[:6]}"
+    with SessionLocal() as db:
+        user = User(id="u" + uuid.uuid4().hex[:8], username=username,
+                    password_hash=hash_password(PASSWORD), role=role)
+        db.add(user)
+        db.commit()
+        return user.id, username
+
+
+def login(username, password=PASSWORD):
+    return client.post("/auth/login", data={"username": username, "password": password})
+
+
+def headers(role="doctor"):
+    _, username = make_user(role)
+    return {"Authorization": f"Bearer {login(username).json()['access_token']}"}
+
+
+def audit_rows(admin_headers):
+    return client.get("/audit?limit=1000", headers=admin_headers).json()
+
+
+# ------------------------------------------------------------------ passwords and login
+def test_password_hashing():
+    h1, h2 = hash_password("same-password-1"), hash_password("same-password-1")
+    assert h1 != h2                                   # random salt
+    assert verify_password("same-password-1", h1)
+    assert not verify_password("other-password", h1)
+    assert not verify_password("x", "not-a-hash")
+
+
+def test_login_and_me():
+    _, username = make_user("doctor")
+    r = login(username)
+    assert r.status_code == 200 and r.json()["token_type"] == "bearer"
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {r.json()['access_token']}"}).json()
+    assert me["username"] == username and me["role"] == "doctor"
+
+
+def test_wrong_password_and_unknown_user_are_401_and_audited():
+    _, username = make_user("doctor")
+    assert login(username, "wrong-password-1").status_code == 401
+    assert login("nobody_" + uuid.uuid4().hex[:6]).status_code == 401
+    rows = audit_rows(headers("admin"))
+    assert any(r["action"] == "login_failed" and r["username"] == username for r in rows)
+
+
+def test_disabled_user_loses_access():
+    user_id, username = make_user("doctor")
+    token = login(username).json()["access_token"]
+    with SessionLocal() as db:
+        db.get(User, user_id).is_active = False
+        db.commit()
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    assert login(username).status_code == 401
+
+
+# ------------------------------------------------------------------ tokens
+def test_missing_garbage_and_expired_tokens_are_401():
+    assert client.post("/cases").status_code == 401
+    assert client.post("/cases", headers={"Authorization": "Bearer garbage"}).status_code == 401
+    user_id, _ = make_user("doctor")
+    expired = jwt.encode(
+        {"sub": user_id, "role": "doctor", "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
+        os.environ["JWT_SECRET"], algorithm="HS256")
+    assert client.post("/cases", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
+
+
+# ------------------------------------------------------------------ who can see what
+def test_a_doctor_cannot_see_another_doctors_case():
+    a, b = headers(), headers()
+    case_id = client.post("/cases", headers=a).json()["case_id"]
+    task_id = client.post(f"/cases/{case_id}/process", headers=a).json()["task_id"]
+    assert client.get(f"/cases/{case_id}/report", headers=a).status_code == 200
+
+    for method, url in [("get", f"/cases/{case_id}/report"),
+                        ("get", f"/cases/{case_id}/files"),
+                        ("get", f"/cases/{case_id}/artifacts/asr"),
+                        ("post", f"/cases/{case_id}/process"),
+                        ("get", f"/tasks/{task_id}")]:
+        assert getattr(client, method)(url, headers=b).status_code == 404, url
+    r = client.post(f"/cases/{case_id}/audio", headers=b,
+                    files={"file": ("visit.wav", b"RIFF data", "audio/wav")})
+    assert r.status_code == 404
+
+
+def test_list_cases_shows_only_my_cases():
+    a, b = headers(), headers()
+    mine = client.post("/cases", headers=a).json()["case_id"]
+    other = client.post("/cases", headers=b).json()["case_id"]
+    ids = [c["case_id"] for c in client.get("/cases", headers=a).json()]
+    assert mine in ids and other not in ids
+
+
+def test_admin_cannot_touch_cases_and_doctor_cannot_use_admin_endpoints():
+    admin, doctor = headers("admin"), headers("doctor")
+    case_id = client.post("/cases", headers=doctor).json()["case_id"]
+    assert client.post("/cases", headers=admin).status_code == 403
+    assert client.get("/cases", headers=admin).status_code == 403
+    assert client.get(f"/cases/{case_id}/report", headers=admin).status_code == 403
+    assert client.get("/audit", headers=doctor).status_code == 403
+    assert client.get("/users", headers=doctor).status_code == 403
+    assert client.post("/users", headers=doctor,
+                       json={"username": "x_user", "password": "a-long-password", "role": "doctor"}).status_code == 403
+
+
+# ------------------------------------------------------------------ users and audit
+def test_admin_creates_users():
+    admin = headers("admin")
+    name = "new_" + uuid.uuid4().hex[:6]
+    body = {"username": name, "password": "a-long-password-1", "role": "doctor"}
+    assert client.post("/users", headers=admin, json=body).status_code == 201
+    assert client.post("/users", headers=admin, json=body).status_code == 409            # duplicate
+    assert client.post("/users", headers=admin, json=dict(body, username="short_pw", password="short")).status_code == 422
+    assert client.post("/users", headers=admin, json=dict(body, username="bad name!")).status_code == 422
+    assert login(name, "a-long-password-1").status_code == 200                          # the new user can log in
+    assert name in [u["username"] for u in client.get("/users", headers=admin).json()]
+
+
+def test_audit_trail_of_a_case():
+    admin, doctor = headers("admin"), headers("doctor")
+    case_id = client.post("/cases", headers=doctor).json()["case_id"]
+    client.post(f"/cases/{case_id}/process", headers=doctor)
+    client.get(f"/cases/{case_id}/report", headers=doctor)
+    client.get(f"/cases/{case_id}/artifacts/asr", headers=doctor)
+    actions = {r["action"] for r in audit_rows(admin) if r["case_id"] == case_id}
+    assert {"create_case", "process_case", "view_report", "view_artifact"} <= actions

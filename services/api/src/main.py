@@ -1,10 +1,27 @@
 import os
 import uuid
+from typing import Literal
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, UploadFile
+from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel, Field
 from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
 
-from .db import Artifact, Case, SessionLocal, Task, UploadedFile, init_db
+from .auth import (
+    DUMMY_HASH,
+    MIN_PASSWORD_LENGTH,
+    CurrentUser,
+    audit,
+    create_token,
+    hash_password,
+    get_current_user,
+    require_admin,
+    require_doctor,
+    seed_admin,
+    verify_password,
+)
+from .db import AuditLog, Artifact, Case, SessionLocal, Task, UploadedFile, User, init_db
 from .fakes import STAGES, run_stage
 from .storage import save_upload, upload_dir
 
@@ -14,7 +31,8 @@ app = FastAPI(title=f"mica-{SERVICE}")
 # stage -> stages that must be "done" before it can run
 DEPENDS_ON = {"extract": ["asr"], "report": ["extract"]}
 
-init_db()   # create the tables on startup if they are missing
+init_db()       # create the tables on startup if they are missing
+seed_admin()    # first admin from ADMIN_USERNAME / ADMIN_PASSWORD, only if there is none yet
 
 
 @app.get("/health")
@@ -26,9 +44,114 @@ def health():
     }
 
 
-def _case_or_404(db, case_id: str) -> None:
-    if db.get(Case, case_id) is None:
+# ------------------------------------------------------------------ login
+@app.post("/auth/login")
+def login(form: OAuth2PasswordRequestForm = Depends()):
+    """Username + password in, a bearer token out. Wrong user and wrong password both give 401."""
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.username == form.username).first()
+        # always run the hash check, so a missing username is not faster than a wrong password
+        password_ok = verify_password(form.password, user.password_hash if user else DUMMY_HASH)
+        if user is None or not password_ok:
+            audit(db, "login_failed", username=form.username)
+            db.commit()
+            raise HTTPException(
+                status_code=401,
+                detail="incorrect username or password",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if not user.is_active:
+            audit(db, "login_failed", username=user.username, detail="account disabled")
+            db.commit()
+            raise HTTPException(
+                status_code=401,
+                detail="incorrect username or password",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        token = create_token(user)
+        audit(db, "login", user=user)
+        db.commit()
+    return {"access_token": token, "token_type": "bearer"}
+
+
+@app.get("/auth/me")
+def me(user: CurrentUser = Depends(get_current_user)):
+    return {"id": user.id, "username": user.username, "role": user.role}
+
+
+# ------------------------------------------------------------------ users (admin only)
+USERNAME_PATTERN = r"^[A-Za-z0-9_.-]{3,32}$"
+
+
+class NewUser(BaseModel):
+    username: str = Field(min_length=3, max_length=32, pattern=USERNAME_PATTERN)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=256)
+    role: Literal["doctor", "admin"] = "doctor"
+
+
+@app.post("/users", status_code=201)
+def create_user(body: NewUser, admin: CurrentUser = Depends(require_admin)):
+    with SessionLocal() as db:
+        if db.query(User).filter(User.username == body.username).first() is not None:
+            raise HTTPException(status_code=409, detail="username already taken")
+        user = User(
+            id="u" + uuid.uuid4().hex[:8],
+            username=body.username,
+            password_hash=hash_password(body.password),
+            role=body.role,
+        )
+        db.add(user)
+        audit(db, "create_user", user=admin, detail=f"new {body.role} '{body.username}'")
+        try:
+            db.commit()
+        except IntegrityError:      # two admins creating the same name at the same moment
+            db.rollback()
+            raise HTTPException(status_code=409, detail="username already taken")
+    return {"id": user.id, "username": user.username, "role": user.role, "is_active": user.is_active}
+
+
+@app.get("/users")
+def list_users(admin: CurrentUser = Depends(require_admin)):
+    with SessionLocal() as db:
+        rows = db.query(User).order_by(User.username).all()
+        return [
+            {
+                "id": u.id,
+                "username": u.username,
+                "role": u.role,
+                "is_active": u.is_active,
+                "created_at": u.created_at.isoformat(),
+            }
+            for u in rows
+        ]
+
+
+@app.get("/audit")
+def read_audit(limit: int = 200, admin: CurrentUser = Depends(require_admin)):
+    limit = max(1, min(limit, 1000))
+    with SessionLocal() as db:
+        rows = db.query(AuditLog).order_by(AuditLog.id.desc()).limit(limit).all()
+        return [
+            {
+                "id": r.id,
+                "created_at": r.created_at.isoformat(),
+                "user_id": r.user_id,
+                "username": r.username,
+                "action": r.action,
+                "case_id": r.case_id,
+                "detail": r.detail,
+            }
+            for r in rows
+        ]
+
+
+# ------------------------------------------------------------------ cases
+def _owned_case_or_404(db, case_id: str, user: CurrentUser) -> Case:
+    """A case the doctor does not own is reported as missing, so nobody can probe for ids."""
+    case = db.get(Case, case_id)
+    if case is None or case.owner_id != user.id:
         raise HTTPException(status_code=404, detail="case not found")
+    return case
 
 
 def _task_dict(task: Task) -> dict:
@@ -42,12 +165,26 @@ def _task_dict(task: Task) -> dict:
 
 
 @app.post("/cases", status_code=201)
-def create_case():
+def create_case(user: CurrentUser = Depends(require_doctor)):
     case_id = "c" + uuid.uuid4().hex[:8]
     with SessionLocal() as db:
-        db.add(Case(id=case_id))
-        db.commit()
+        db.add(Case(id=case_id, owner_id=user.id))
+        audit(db, "create_case", user=user, case_id=case_id)
+        db.commit()             # the case and its audit row are saved together
     return {"case_id": case_id}
+
+
+@app.get("/cases")
+def list_cases(user: CurrentUser = Depends(require_doctor)):
+    """Only my own cases."""
+    with SessionLocal() as db:
+        rows = (
+            db.query(Case)
+            .filter(Case.owner_id == user.id)
+            .order_by(Case.created_at.desc())
+            .all()
+        )
+        return [{"case_id": c.id, "created_at": c.created_at.isoformat()} for c in rows]
 
 
 def _set_stage(db, task: Task, stage: str, state: str, error: str | None = None) -> None:
@@ -90,10 +227,14 @@ def run_pipeline(task_id: str) -> None:
 
 
 @app.post("/cases/{case_id}/process", status_code=202)
-def process_case(case_id: str, background_tasks: BackgroundTasks):
+def process_case(
+    case_id: str,
+    background_tasks: BackgroundTasks,
+    user: CurrentUser = Depends(require_doctor),
+):
     task_id = "t" + uuid.uuid4().hex[:8]
     with SessionLocal() as db:
-        _case_or_404(db, case_id)
+        _owned_case_or_404(db, case_id, user)
         # start clean if the case is processed again
         db.execute(delete(Artifact).where(Artifact.case_id == case_id))
         db.add(Task(
@@ -103,50 +244,56 @@ def process_case(case_id: str, background_tasks: BackgroundTasks):
             stages={stage: "pending" for stage in STAGES},
             errors={},
         ))
+        audit(db, "process_case", user=user, case_id=case_id, detail=f"task {task_id}")
         db.commit()
     background_tasks.add_task(run_pipeline, task_id)
     return {"task_id": task_id}
 
 
 @app.get("/tasks/{task_id}")
-def get_task(task_id: str):
+def get_task(task_id: str, user: CurrentUser = Depends(require_doctor)):
     with SessionLocal() as db:
         task = db.get(Task, task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="task not found")
+        _owned_case_or_404(db, task.case_id, user)      # a task is visible only through its case
         return _task_dict(task)
 
 
 @app.get("/cases/{case_id}/report")
-def get_report(case_id: str):
+def get_report(case_id: str, user: CurrentUser = Depends(require_doctor)):
     with SessionLocal() as db:
-        _case_or_404(db, case_id)
+        _owned_case_or_404(db, case_id, user)
         artifact = db.get(Artifact, (case_id, "report"))
         if artifact is None:
             raise HTTPException(
                 status_code=409, detail="report not ready: call /process and wait for the task"
             )
+        audit(db, "view_report", user=user, case_id=case_id)
+        db.commit()
         return artifact.data
 
 
 @app.get("/cases/{case_id}/artifacts/{stage}")
-def get_artifact(case_id: str, stage: str):
+def get_artifact(case_id: str, stage: str, user: CurrentUser = Depends(require_doctor)):
     """Raw output of one stage (transcript, extraction, ...). The UI needs the
     transcript to show the evidence behind each report sentence."""
     if stage not in STAGES:
         raise HTTPException(status_code=404, detail=f"unknown stage, use one of {STAGES}")
     with SessionLocal() as db:
-        _case_or_404(db, case_id)
+        _owned_case_or_404(db, case_id, user)
         artifact = db.get(Artifact, (case_id, stage))
         if artifact is None:
             raise HTTPException(status_code=409, detail=f"{stage} output not available")
+        audit(db, "view_artifact", user=user, case_id=case_id, detail=stage)
+        db.commit()
         return artifact.data
 
 
 # ------------------------------------------------------------------ uploads
-def _upload(kind: str, case_id: str, file: UploadFile) -> dict:
+def _upload(kind: str, case_id: str, file: UploadFile, user: CurrentUser) -> dict:
     with SessionLocal() as db:
-        _case_or_404(db, case_id)
+        _owned_case_or_404(db, case_id, user)
         original, rel_path, size = save_upload(file, case_id, kind)
         record = UploadedFile(
             id="f" + uuid.uuid4().hex[:8],
@@ -158,35 +305,37 @@ def _upload(kind: str, case_id: str, file: UploadFile) -> dict:
         )
         try:
             db.add(record)
+            audit(db, "upload_file", user=user, case_id=case_id, detail=kind)
             db.commit()
         except Exception:
+            db.rollback()
             (upload_dir() / rel_path).unlink(missing_ok=True)   # do not leave an orphan file
             raise
         return {"file_id": record.id, "kind": kind, "filename": original, "size_bytes": size}
 
 
 @app.post("/cases/{case_id}/audio", status_code=201)
-def upload_audio(case_id: str, file: UploadFile):
+def upload_audio(case_id: str, file: UploadFile, user: CurrentUser = Depends(require_doctor)):
     """The recorded visit (wav, mp3 or m4a)."""
-    return _upload("audio", case_id, file)
+    return _upload("audio", case_id, file, user)
 
 
 @app.post("/cases/{case_id}/labs", status_code=201)
-def upload_labs(case_id: str, file: UploadFile):
+def upload_labs(case_id: str, file: UploadFile, user: CurrentUser = Depends(require_doctor)):
     """A lab report as a PDF or an image."""
-    return _upload("labs", case_id, file)
+    return _upload("labs", case_id, file, user)
 
 
 @app.post("/cases/{case_id}/xray", status_code=201)
-def upload_xray(case_id: str, file: UploadFile):
+def upload_xray(case_id: str, file: UploadFile, user: CurrentUser = Depends(require_doctor)):
     """A chest x-ray (png, jpg or dcm)."""
-    return _upload("xray", case_id, file)
+    return _upload("xray", case_id, file, user)
 
 
 @app.get("/cases/{case_id}/files")
-def list_files(case_id: str):
+def list_files(case_id: str, user: CurrentUser = Depends(require_doctor)):
     with SessionLocal() as db:
-        _case_or_404(db, case_id)
+        _owned_case_or_404(db, case_id, user)
         rows = (
             db.query(UploadedFile)
             .filter(UploadedFile.case_id == case_id)

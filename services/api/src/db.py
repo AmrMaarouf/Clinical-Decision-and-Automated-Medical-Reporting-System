@@ -1,4 +1,4 @@
-"""Database layer: engine, session factory and the three tables.
+"""Database layer: engine, session factory and the tables.
 
 DATABASE_URL decides where data lives:
   - Docker / real use: postgresql+psycopg://postgres:<password>@postgres:5432/postgres
@@ -32,12 +32,45 @@ class Base(DeclarativeBase):
     pass
 
 
+class User(Base):
+    """A person who can log in. `role` is "doctor" (uses cases) or "admin" (manages users)."""
+
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    username: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))     # scrypt$<salt>$<hash>, never the password
+    role: Mapped[str] = mapped_column(String(16), default="doctor")
+    is_active: Mapped[bool] = mapped_column(default=True)       # switch off instead of deleting: the audit keeps the history
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AuditLog(Base):
+    """One row per interesting action: who did what, on which case.
+
+    No foreign key to users on purpose: a user row can be removed and the history must stay.
+    Never store patient data, file names or passwords in `detail`.
+    """
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    user_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    username: Mapped[str | None] = mapped_column(String(32))
+    action: Mapped[str] = mapped_column(String(32), index=True)
+    case_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    detail: Mapped[str | None] = mapped_column(String(255))
+
+
 class Case(Base):
-    """One doctor-patient visit."""
+    """One doctor-patient visit, owned by the doctor who created it."""
 
     __tablename__ = "cases"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    # users.id, but no foreign key: a case must survive its doctor's row being removed
+    owner_id: Mapped[str] = mapped_column(String(32), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -79,5 +112,11 @@ class UploadedFile(Base):
 
 
 def init_db() -> None:
-    """Create the tables if they do not exist yet (no migrations tool for now)."""
+    """Create the tables if they do not exist yet (no migrations tool for now).
+
+    Note: this does NOT change tables that already exist. A database created before the
+    users/audit tables and cases.owner_id existed needs either a fresh volume or:
+        ALTER TABLE cases ADD COLUMN owner_id VARCHAR(32);
+        CREATE INDEX ix_cases_owner_id ON cases (owner_id);
+    """
     Base.metadata.create_all(engine)
