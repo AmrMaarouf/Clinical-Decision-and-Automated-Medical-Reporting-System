@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from mica_schemas import Transcript
 
-from src.main import app
+from src.main import _fixtures_dir, app
 
 
 def test_run_fake_returns_valid_transcript(monkeypatch):
@@ -48,9 +48,7 @@ def test_run_rejects_bad_extension(monkeypatch):
 
 def test_run_real_mode_mocked(monkeypatch):
     monkeypatch.setenv("ASR_FAKE", "0")
-    fx = json.loads(
-        (Path(__file__).resolve().parent / "data" / "transcript.json").read_text(encoding="utf-8")
-    )
+    fx = json.loads((_fixtures_dir() / "transcript.json").read_text(encoding="utf-8"))
     fx["case_id"] = "c_mock_02"
     fake_tr = Transcript.model_validate(fx)
 
