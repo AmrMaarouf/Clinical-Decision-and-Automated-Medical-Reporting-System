@@ -49,7 +49,7 @@ def test_run_rejects_bad_extension(monkeypatch):
 def test_run_real_mode_mocked(monkeypatch):
     monkeypatch.setenv("ASR_FAKE", "0")
     fx = json.loads(
-        (Path(__file__).resolve().parents[3] / "fixtures" / "v1" / "transcript.json").read_text(encoding="utf-8")
+        (Path(__file__).resolve().parent / "data" / "transcript.json").read_text(encoding="utf-8")
     )
     fx["case_id"] = "c_mock_02"
     fake_tr = Transcript.model_validate(fx)
