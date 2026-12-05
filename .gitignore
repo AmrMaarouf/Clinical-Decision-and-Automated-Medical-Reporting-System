@@ -20,3 +20,6 @@ id_map.csv
 *.log
 !services/xray/tests/data/
 !services/xray/tests/data/**
+*.egg-info/
+.vscode/settings.json
+.vscode/settings.json.bak
