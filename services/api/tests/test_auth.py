@@ -170,3 +170,14 @@ def test_change_me_defaults_are_rejected(monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", "change_me_10_chars_min")
     with pytest.raises(RuntimeError):
         seed_admin()
+
+
+def test_login_rate_limit_returns_429(monkeypatch):
+    monkeypatch.setenv("LOGIN_RATE_LIMIT", "3")
+    monkeypatch.setenv("LOGIN_RATE_WINDOW_S", "60")
+    _, username = make_user("doctor")
+    for _ in range(3):
+        assert login(username, "wrong-password-1").status_code == 401
+    r = login(username, PASSWORD)
+    assert r.status_code == 429
+    assert int(r.headers["retry-after"]) >= 1
