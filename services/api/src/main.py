@@ -33,7 +33,8 @@ from .auth import (
     verify_password,
 )
 from .db import AuditLog, Artifact, Case, SessionLocal, Task, UploadedFile, User, init_db
-from .fakes import STAGES, run_stage
+from .fakes import STAGES
+from .pipeline import run_pipeline
 from .storage import cleanup_expired_uploads, save_upload, upload_dir
 
 SERVICE = "api"
@@ -52,9 +53,6 @@ if _cors_origins:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-# stage -> stages that must be "done" before it can run
-DEPENDS_ON = {"extract": ["asr"], "report": ["extract"]}
 
 init_db()       # create the tables on startup if they are missing
 seed_admin()    # first admin from ADMIN_USERNAME / ADMIN_PASSWORD, only if there is none yet
@@ -228,45 +226,6 @@ def list_cases(user: CurrentUser = Depends(require_doctor)):
         return [{"case_id": c.id, "created_at": c.created_at.isoformat()} for c in rows]
 
 
-def _set_stage(db, task: Task, stage: str, state: str, error: str | None = None) -> None:
-    # always assign a NEW dict: SQLAlchemy does not notice changes made inside a JSON dict
-    task.stages = {**task.stages, stage: state}
-    if error:
-        task.errors = {**task.errors, stage: error}
-    db.commit()
-
-
-def run_pipeline(task_id: str) -> None:
-    """Runs all stages in order. Called in the background (later: by a Celery worker)."""
-    with SessionLocal() as db:
-        task = db.get(Task, task_id)
-        case_id = task.case_id
-        task.status = "running"
-        db.commit()
-
-        for stage in STAGES:
-            if any(task.stages[dep] != "done" for dep in DEPENDS_ON.get(stage, [])):
-                _set_stage(db, task, stage, "skipped")
-                continue
-            _set_stage(db, task, stage, "running")
-            try:
-                data = run_stage(stage, case_id)
-                db.merge(Artifact(case_id=case_id, stage=stage, data=data))
-                _set_stage(db, task, stage, "done")      # saves output + state together
-            except Exception as exc:                     # a failed stage must not kill the others
-                db.rollback()
-                _set_stage(db, task, stage, "failed", f"{type(exc).__name__}: {exc}")
-
-        states = task.stages
-        if all(s == "done" for s in states.values()):
-            task.status = "done"
-        elif states["report"] == "done":
-            task.status = "partial"      # report exists but some stage failed
-        else:
-            task.status = "failed"
-        db.commit()
-
-
 @app.post("/cases/{case_id}/process", status_code=202)
 def process_case(
     case_id: str,
@@ -287,7 +246,11 @@ def process_case(
         ))
         audit(db, "process_case", user=user, case_id=case_id, detail=f"task {task_id}")
         db.commit()
-    background_tasks.add_task(run_pipeline, task_id)
+    if os.getenv("USE_CELERY", "0") == "1":
+        from .worker import run_pipeline_task
+        run_pipeline_task.delay(task_id)
+    else:
+        background_tasks.add_task(run_pipeline, task_id)
     return {"task_id": task_id}
 
 
