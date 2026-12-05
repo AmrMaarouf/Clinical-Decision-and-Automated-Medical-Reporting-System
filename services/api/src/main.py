@@ -53,7 +53,7 @@ def login(form: OAuth2PasswordRequestForm = Depends()):
         # always run the hash check, so a missing username is not faster than a wrong password
         password_ok = verify_password(form.password, user.password_hash if user else DUMMY_HASH)
         if user is None or not password_ok:
-            audit(db, "login_failed", username=form.username)
+            audit(db, "login_failed", username=form.username[:32])
             db.commit()
             raise HTTPException(
                 status_code=401,
