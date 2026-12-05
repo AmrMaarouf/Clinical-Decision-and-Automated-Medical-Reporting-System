@@ -155,6 +155,43 @@ def list_users(admin: CurrentUser = Depends(require_admin)):
         ]
 
 
+class UserStatusPatch(BaseModel):
+    is_active: bool
+
+
+@app.patch("/users/{user_id}")
+def update_user_status(user_id: str, body: UserStatusPatch, admin: CurrentUser = Depends(require_admin)):
+    if user_id == admin.id and not body.is_active:
+        raise HTTPException(status_code=400, detail="cannot disable your own account")
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="user not found")
+        user.is_active = body.is_active
+        action = "enable_user" if body.is_active else "disable_user"
+        audit(db, action, user=admin, detail=f"{action} '{user.username}'")
+        db.commit()
+        return {"id": user.id, "username": user.username, "role": user.role, "is_active": user.is_active}
+
+
+@app.delete("/users/{user_id}")
+def delete_user(user_id: str, permanent: bool = False, admin: CurrentUser = Depends(require_admin)):
+    """Disable a user by default, or permanently delete the user row when `permanent=true`."""
+    if not permanent:
+        return update_user_status(user_id, UserStatusPatch(is_active=False), admin)
+    if user_id == admin.id:
+        raise HTTPException(status_code=400, detail="cannot delete your own account")
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="user not found")
+        username = user.username
+        db.delete(user)
+        audit(db, "delete_user", user=admin, detail=f"deleted '{username}'")
+        db.commit()
+    return {"deleted": user_id, "username": username}
+
+
 @app.get("/audit")
 def read_audit(limit: int = 200, admin: CurrentUser = Depends(require_admin)):
     limit = max(1, min(limit, 1000))
@@ -224,6 +261,29 @@ def list_cases(user: CurrentUser = Depends(require_doctor)):
             .all()
         )
         return [{"case_id": c.id, "created_at": c.created_at.isoformat()} for c in rows]
+
+
+@app.delete("/cases/{case_id}")
+def delete_case(case_id: str, user: CurrentUser = Depends(require_doctor)):
+    with SessionLocal() as db:
+        case = _owned_case_or_404(db, case_id, user)
+        active = (
+            db.query(Task)
+            .filter(Task.case_id == case_id, Task.status.in_(("queued", "running")))
+            .first()
+        )
+        if active is not None:
+            raise HTTPException(status_code=409, detail="cannot delete case while processing is active")
+
+        db.execute(delete(UploadedFile).where(UploadedFile.case_id == case_id))
+        db.execute(delete(Artifact).where(Artifact.case_id == case_id))
+        db.execute(delete(Task).where(Task.case_id == case_id))
+        db.delete(case)
+        audit(db, "delete_case", user=user, case_id=case_id)
+        db.commit()
+
+    shutil.rmtree(upload_dir() / case_id, ignore_errors=True)
+    return {"deleted": case_id}
 
 
 @app.post("/cases/{case_id}/process", status_code=202)

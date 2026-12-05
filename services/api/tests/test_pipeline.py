@@ -78,3 +78,16 @@ def test_process_dispatches_to_celery_when_enabled(monkeypatch):
     task_id = r.json()["task_id"]
     assert dispatched == [task_id]
     assert client.get(f"/tasks/{task_id}").json()["status"] == "queued"
+
+
+def test_delete_case_removes_records_and_files(tmp_path, monkeypatch):
+    monkeypatch.setenv("UPLOAD_DIR", str(tmp_path))
+    case_id, _ = _process_new_case()
+    client.post(f"/cases/{case_id}/audio", files={"file": ("visit.wav", b"RIFF1234", "audio/wav")})
+    assert (tmp_path / case_id).is_dir()
+
+    r = client.delete(f"/cases/{case_id}")
+    assert r.status_code == 200 and r.json()["deleted"] == case_id
+    assert not (tmp_path / case_id).exists()
+    assert client.get(f"/cases/{case_id}/report").status_code == 404
+    assert all(c["case_id"] != case_id for c in client.get("/cases").json())
