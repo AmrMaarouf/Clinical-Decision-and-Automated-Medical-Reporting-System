@@ -10,6 +10,11 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app
 WORKDIR /app
 
+# system packages for Arabic DOCX -> PDF report export
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libreoffice-writer fontconfig fonts-hosny-amiri \
+    && rm -rf /var/lib/apt/lists/*
+
 # 1) third-party requirements first (heavy, changes rarely -> cached layer).
 #    The constraints file freezes torch/torchvision/torchaudio if the base image
 #    already ships them, so pip fails loudly instead of silently replacing torch.
@@ -23,6 +28,7 @@ RUN pip install /schemas
 
 # 3) service code and tests
 COPY services/api/src /app/src
+COPY services/xray/report_export /app/report_export
 COPY services/api/tests /app/tests
 COPY fixtures /app/fixtures
 
