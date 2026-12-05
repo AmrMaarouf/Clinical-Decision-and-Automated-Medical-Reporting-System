@@ -1,12 +1,22 @@
+import copy
+import json
 import os
+import shutil
+import sys
+import tempfile
 import uuid
+from pathlib import Path
 from typing import Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, Field
+from mica_schemas.report import Report, Sections
+from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
+from starlette.concurrency import run_in_threadpool
 
 from .auth import (
     DUMMY_HASH,
@@ -27,6 +37,20 @@ from .storage import save_upload, upload_dir
 
 SERVICE = "api"
 app = FastAPI(title=f"mica-{SERVICE}")
+
+_cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",")
+    if origin.strip()
+]
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 # stage -> stages that must be "done" before it can run
 DEPENDS_ON = {"extract": ["asr"], "report": ["extract"]}
@@ -272,6 +296,147 @@ def get_report(case_id: str, user: CurrentUser = Depends(require_doctor)):
         audit(db, "view_report", user=user, case_id=case_id)
         db.commit()
         return artifact.data
+
+
+class SectionPatch(BaseModel):
+    text: str | None = None
+    sources: list[str] | None = None
+    requires_review: bool | None = None
+
+
+class ReportPatch(BaseModel):
+    sections: dict[str, SectionPatch] = Field(min_length=1)
+
+
+class ApproveReportBody(BaseModel):
+    status: Literal["reviewed", "signed"] | None = None
+
+
+_VALID_SECTIONS = set(Sections.model_fields)
+_MEDIA_TYPES = {
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pdf": "application/pdf",
+}
+
+
+def _load_report_exporter():
+    """Import report_export from /app/report_export (Docker) or services/xray (local checkout)."""
+    try:
+        from report_export import ExportError, export_report
+        return export_report, ExportError
+    except ImportError:
+        xray_dir = Path(__file__).resolve().parents[2] / "xray"
+        if (xray_dir / "report_export").is_dir() and str(xray_dir) not in sys.path:
+            sys.path.insert(0, str(xray_dir))
+        from report_export import ExportError, export_report
+        return export_report, ExportError
+
+
+@app.patch("/cases/{case_id}/report")
+def patch_report(case_id: str, body: ReportPatch, user: CurrentUser = Depends(require_doctor)):
+    unknown = set(body.sections) - _VALID_SECTIONS
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"unknown report sections: {sorted(unknown)}")
+
+    with SessionLocal() as db:
+        _owned_case_or_404(db, case_id, user)
+        artifact = db.get(Artifact, (case_id, "report"))
+        if artifact is None:
+            raise HTTPException(
+                status_code=409, detail="report not ready: call /process and wait for the task"
+            )
+        if artifact.data.get("status") == "signed":
+            raise HTTPException(status_code=409, detail="signed report cannot be edited")
+
+        updated = copy.deepcopy(artifact.data)
+        for name, patch in body.sections.items():
+            sec = updated["sections"][name]
+            if patch.text is not None:
+                sec["text"] = patch.text
+            if patch.sources is not None:
+                sec["sources"] = patch.sources
+            if patch.requires_review is not None:
+                sec["requires_review"] = patch.requires_review
+
+        try:
+            validated = Report.model_validate(updated).model_dump(mode="json")
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail=json.loads(exc.json()))
+
+        artifact.data = validated
+        audit(db, "edit_report", user=user, case_id=case_id, detail=",".join(sorted(body.sections)))
+        db.commit()
+        return validated
+
+
+@app.post("/cases/{case_id}/report/approve")
+def approve_report(
+    case_id: str,
+    body: ApproveReportBody | None = None,
+    user: CurrentUser = Depends(require_doctor),
+):
+    with SessionLocal() as db:
+        _owned_case_or_404(db, case_id, user)
+        artifact = db.get(Artifact, (case_id, "report"))
+        if artifact is None:
+            raise HTTPException(
+                status_code=409, detail="report not ready: call /process and wait for the task"
+            )
+
+        current = artifact.data.get("status", "draft")
+        requested = body.status if body else None
+        if requested is None:
+            if current == "draft":
+                target_status = "reviewed"
+            elif current == "reviewed":
+                target_status = "signed"
+            else:
+                raise HTTPException(status_code=409, detail="report is already signed")
+        else:
+            if current == "signed" and requested != "signed":
+                raise HTTPException(status_code=409, detail="signed report cannot be downgraded")
+            target_status = requested
+
+        updated = copy.deepcopy(artifact.data)
+        updated["status"] = target_status
+        validated = Report.model_validate(updated).model_dump(mode="json")
+        artifact.data = validated
+        audit(db, "approve_report", user=user, case_id=case_id, detail=target_status)
+        db.commit()
+        return validated
+
+
+@app.get("/cases/{case_id}/export")
+async def export_case_report(
+    case_id: str,
+    background_tasks: BackgroundTasks,
+    fmt: Literal["docx", "pdf"] = "pdf",
+    user: CurrentUser = Depends(require_doctor),
+):
+    with SessionLocal() as db:
+        _owned_case_or_404(db, case_id, user)
+        artifact = db.get(Artifact, (case_id, "report"))
+        if artifact is None:
+            raise HTTPException(
+                status_code=409, detail="report not ready: call /process and wait for the task"
+            )
+        report_data = copy.deepcopy(artifact.data)
+        audit(db, "export_report", user=user, case_id=case_id, detail=fmt)
+        db.commit()
+
+    export_report, export_err_cls = _load_report_exporter()
+    out_dir = Path(tempfile.mkdtemp(prefix="mica_export_"))
+    try:
+        paths = await run_in_threadpool(export_report, report_data, out_dir, fmt)
+    except export_err_cls as exc:
+        shutil.rmtree(out_dir, ignore_errors=True)
+        raise HTTPException(status_code=503, detail=str(exc))
+    except Exception as exc:
+        shutil.rmtree(out_dir, ignore_errors=True)
+        raise HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}")
+
+    background_tasks.add_task(shutil.rmtree, out_dir, True)
+    return FileResponse(paths[fmt], media_type=_MEDIA_TYPES[fmt], filename=f"report_{case_id}.{fmt}")
 
 
 @app.get("/cases/{case_id}/artifacts/{stage}")

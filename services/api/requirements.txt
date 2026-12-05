@@ -10,3 +10,4 @@ redis
 celery
 pyjwt
 pydantic-settings
+python-docx
