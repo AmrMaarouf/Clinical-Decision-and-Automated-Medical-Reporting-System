@@ -6,7 +6,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from src.auth import get_current_user, hash_password, verify_password
+from src.auth import get_current_user, hash_password, jwt_secret, seed_admin, verify_password
 from src.db import SessionLocal, User
 from src.main import app
 
@@ -149,3 +149,24 @@ def test_audit_trail_of_a_case():
     client.get(f"/cases/{case_id}/artifacts/asr", headers=doctor)
     actions = {r["action"] for r in audit_rows(admin) if r["case_id"] == case_id}
     assert {"create_case", "process_case", "view_report", "view_artifact"} <= actions
+
+
+def test_long_username_login_failed_is_truncated_in_audit():
+    long_name = "long_user_" + "x" * 50
+    assert login(long_name, "wrong-password-1").status_code == 401
+    rows = audit_rows(headers("admin"))
+    assert any(r["action"] == "login_failed" and r["username"] == long_name[:32] for r in rows)
+
+
+def test_change_me_defaults_are_rejected(monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", "change_me_to_a_long_random_string_16_chars_min")
+    with pytest.raises(RuntimeError):
+        jwt_secret()
+
+    with SessionLocal() as db:
+        db.query(User).filter(User.role == "admin").delete()
+        db.commit()
+    monkeypatch.setenv("ADMIN_USERNAME", "seed_admin_test")
+    monkeypatch.setenv("ADMIN_PASSWORD", "change_me_10_chars_min")
+    with pytest.raises(RuntimeError):
+        seed_admin()

@@ -53,9 +53,9 @@ DUMMY_HASH = hash_password("not-a-real-password")
 # ---------------------------------------------------------------- tokens
 def jwt_secret() -> str:
     secret = os.getenv("JWT_SECRET", "")
-    if len(secret) < 16:
+    if len(secret) < 16 or secret.lower().startswith("change_me"):
         raise RuntimeError(
-            "JWT_SECRET is missing or too short (at least 16 characters). Add it to .env: "
+            "JWT_SECRET is missing, placeholder, or too short (at least 16 random characters). Add it to .env: "
             'python -c "import secrets; print(secrets.token_hex(32))"'
         )
     return secret
@@ -103,12 +103,13 @@ def audit(db, action: str, user=None, username: str | None = None, case_id: str 
           detail: str | None = None) -> None:
     """Add one row to the audit log. The caller commits, so the log row and the action are saved together.
     Never put patient data, file names or passwords in `detail`."""
+    raw_username = user.username if user else username
     db.add(AuditLog(
         user_id=user.id if user else None,
-        username=user.username if user else username,
+        username=raw_username[:32] if raw_username else None,
         action=action,
         case_id=case_id,
-        detail=detail,
+        detail=detail[:255] if detail else None,
     ))
 
 
@@ -123,8 +124,10 @@ def seed_admin() -> None:
         if not username or not password:
             print("WARNING: there is no admin user yet. Set ADMIN_USERNAME and ADMIN_PASSWORD in .env and restart.")
             return
-        if len(password) < MIN_PASSWORD_LENGTH:
-            raise RuntimeError(f"ADMIN_PASSWORD must be at least {MIN_PASSWORD_LENGTH} characters")
+        if len(password) < MIN_PASSWORD_LENGTH or password.lower().startswith("change_me"):
+            raise RuntimeError(
+                f"ADMIN_PASSWORD must be at least {MIN_PASSWORD_LENGTH} characters and not a 'change_me' placeholder"
+            )
         db.add(User(id="u" + uuid.uuid4().hex[:8], username=username,
                     password_hash=hash_password(password), role="admin"))
         db.commit()
