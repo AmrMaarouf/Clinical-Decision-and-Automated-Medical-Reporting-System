@@ -1,4 +1,5 @@
 import copy
+import json
 import os
 import shutil
 import sys
@@ -360,7 +361,7 @@ def patch_report(case_id: str, body: ReportPatch, user: CurrentUser = Depends(re
         try:
             validated = Report.model_validate(updated).model_dump(mode="json")
         except ValidationError as exc:
-            raise HTTPException(status_code=422, detail=exc.errors())
+            raise HTTPException(status_code=422, detail=json.loads(exc.json()))
 
         artifact.data = validated
         audit(db, "edit_report", user=user, case_id=case_id, detail=",".join(sorted(body.sections)))
