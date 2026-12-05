@@ -46,6 +46,28 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
       UPLOAD_DIR: /data/uploads
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      USE_CELERY: "1"
+      XRAY_URL: http://xray:8000
+      ASR_URL: http://asr:8000
+      LLM_URL: http://llm:8000
+    volumes:
+      - uploads:/data/uploads
+
+  worker:
+    <<: *common
+    build: {context: ., dockerfile: services/api/Dockerfile}
+    command: ["celery", "-A", "src.worker", "worker", "--loglevel=info"]
+    depends_on:
+      redis: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      UPLOAD_DIR: /data/uploads
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      USE_CELERY: "1"
       XRAY_URL: http://xray:8000
       ASR_URL: http://asr:8000
       LLM_URL: http://llm:8000

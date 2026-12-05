@@ -63,3 +63,18 @@ def test_unknown_ids_are_404():
     assert client.post("/cases/nope/process").status_code == 404
     assert client.get("/tasks/nope").status_code == 404
     assert client.get("/cases/nope/report").status_code == 404
+
+
+def test_process_dispatches_to_celery_when_enabled(monkeypatch):
+    import src.worker as worker_mod
+
+    dispatched = []
+    monkeypatch.setenv("USE_CELERY", "1")
+    monkeypatch.setattr(worker_mod.run_pipeline_task, "delay", lambda task_id: dispatched.append(task_id))
+
+    case_id = client.post("/cases").json()["case_id"]
+    r = client.post(f"/cases/{case_id}/process")
+    assert r.status_code == 202
+    task_id = r.json()["task_id"]
+    assert dispatched == [task_id]
+    assert client.get(f"/tasks/{task_id}").json()["status"] == "queued"
