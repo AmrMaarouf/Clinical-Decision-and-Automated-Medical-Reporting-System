@@ -90,3 +90,32 @@ def test_folder_tricks_in_file_name_stay_inside_upload_dir(upload_folder):
     assert r.json()["filename"] == "evil.wav"
     for path in disk_files(upload_folder):
         assert upload_folder in path.parents
+
+
+def test_cleanup_expired_uploads_removes_only_old_files(upload_folder, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from src.auth import CurrentUser, get_current_user
+    from src.db import SessionLocal, UploadedFile
+
+    case_id = new_case()
+    old_id = client.post(
+        f"/cases/{case_id}/audio", files={"file": ("old.wav", b"RIFF old", "audio/wav")}
+    ).json()["file_id"]
+    fresh_id = client.post(
+        f"/cases/{case_id}/audio", files={"file": ("fresh.wav", b"RIFF fresh", "audio/wav")}
+    ).json()["file_id"]
+
+    with SessionLocal() as db:
+        db.get(UploadedFile, old_id).created_at = datetime.now(timezone.utc) - timedelta(days=10)
+        db.commit()
+
+    monkeypatch.setenv("UPLOAD_RETENTION_HOURS", "168")
+    app.dependency_overrides[get_current_user] = lambda: CurrentUser("uadmin", "admin", "admin")
+    r = client.post("/maintenance/cleanup")
+    assert r.status_code == 200
+    assert r.json()["removed_files"] == 1
+
+    app.dependency_overrides[get_current_user] = lambda: CurrentUser("utest", "tester", "doctor")
+    remaining = client.get(f"/cases/{case_id}/files").json()
+    assert [f["file_id"] for f in remaining] == [fresh_id]
+    assert len(disk_files(upload_folder)) == 1

@@ -8,9 +8,12 @@ Files live in UPLOAD_DIR (a Docker volume), never inside the repo.
 """
 import os
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
+
+from .db import UploadedFile
 
 ALLOWED_EXTENSIONS = {
     "audio": {".wav", ".mp3", ".m4a"},
@@ -60,3 +63,30 @@ def save_upload(upload: UploadFile, case_id: str, kind: str) -> tuple[str, str, 
         raise
 
     return original, f"{case_id}/{stored.name}", size
+
+
+def retention_hours() -> float:
+    return float(os.getenv("UPLOAD_RETENTION_HOURS", "168"))  # 7 days by default; <= 0 disables
+
+
+def cleanup_expired_uploads(db, max_age_hours: float | None = None) -> int:
+    """Delete uploaded files older than `max_age_hours` from disk and the database."""
+    hours = retention_hours() if max_age_hours is None else max_age_hours
+    if hours <= 0:
+        return 0
+
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    expired = db.query(UploadedFile).filter(UploadedFile.created_at < cutoff).all()
+    if not expired:
+        return 0
+
+    root = upload_dir()
+    for row in expired:
+        path = root / row.stored_path
+        path.unlink(missing_ok=True)
+        try:
+            path.parent.rmdir()  # remove empty case folder if nothing else is in it
+        except OSError:
+            pass
+        db.delete(row)
+    return len(expired)

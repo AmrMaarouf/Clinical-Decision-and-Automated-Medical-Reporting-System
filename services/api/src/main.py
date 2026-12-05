@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Literal
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
@@ -23,6 +23,7 @@ from .auth import (
     MIN_PASSWORD_LENGTH,
     CurrentUser,
     audit,
+    check_login_rate_limit,
     create_token,
     hash_password,
     get_current_user,
@@ -33,7 +34,7 @@ from .auth import (
 )
 from .db import AuditLog, Artifact, Case, SessionLocal, Task, UploadedFile, User, init_db
 from .fakes import STAGES, run_stage
-from .storage import save_upload, upload_dir
+from .storage import cleanup_expired_uploads, save_upload, upload_dir
 
 SERVICE = "api"
 app = FastAPI(title=f"mica-{SERVICE}")
@@ -57,6 +58,11 @@ DEPENDS_ON = {"extract": ["asr"], "report": ["extract"]}
 
 init_db()       # create the tables on startup if they are missing
 seed_admin()    # first admin from ADMIN_USERNAME / ADMIN_PASSWORD, only if there is none yet
+with SessionLocal() as _db:
+    _removed = cleanup_expired_uploads(_db)
+    if _removed:
+        audit(_db, "retention_cleanup", detail=f"startup removed {_removed} files")
+        _db.commit()
 
 
 @app.get("/health")
@@ -70,8 +76,9 @@ def health():
 
 # ------------------------------------------------------------------ login
 @app.post("/auth/login")
-def login(form: OAuth2PasswordRequestForm = Depends()):
+def login(request: Request, form: OAuth2PasswordRequestForm = Depends()):
     """Username + password in, a bearer token out. Wrong user and wrong password both give 401."""
+    check_login_rate_limit(request.client.host if request.client else "unknown")
     with SessionLocal() as db:
         user = db.query(User).filter(User.username == form.username).first()
         # always run the hash check, so a missing username is not faster than a wrong password
@@ -167,6 +174,16 @@ def read_audit(limit: int = 200, admin: CurrentUser = Depends(require_admin)):
             }
             for r in rows
         ]
+
+
+@app.post("/maintenance/cleanup")
+def run_retention_cleanup(admin: CurrentUser = Depends(require_admin)):
+    """Delete uploaded files older than UPLOAD_RETENTION_HOURS (admin only)."""
+    with SessionLocal() as db:
+        removed = cleanup_expired_uploads(db)
+        audit(db, "retention_cleanup", user=admin, detail=f"removed {removed} files")
+        db.commit()
+    return {"removed_files": removed}
 
 
 # ------------------------------------------------------------------ cases

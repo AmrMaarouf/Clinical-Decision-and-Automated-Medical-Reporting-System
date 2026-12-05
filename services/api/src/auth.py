@@ -7,7 +7,10 @@
 import hashlib
 import hmac
 import os
+import threading
+import time
 import uuid
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -96,6 +99,37 @@ def require_role(role: str):
 
 require_doctor = require_role("doctor")
 require_admin = require_role("admin")
+
+# ---------------------------------------------------------------- login rate limit
+_login_lock = threading.Lock()
+_login_attempts: dict[str, deque[float]] = defaultdict(deque)
+
+
+def check_login_rate_limit(key: str) -> None:
+    """Sliding-window rate limit for /auth/login (LOGIN_RATE_LIMIT attempts per LOGIN_RATE_WINDOW_S)."""
+    limit = int(os.getenv("LOGIN_RATE_LIMIT", "10"))
+    window = float(os.getenv("LOGIN_RATE_WINDOW_S", "60"))
+    if limit <= 0 or window <= 0:
+        return
+    now = time.monotonic()
+    cutoff = now - window
+    with _login_lock:
+        attempts = _login_attempts[key]
+        while attempts and attempts[0] <= cutoff:
+            attempts.popleft()
+        if len(attempts) >= limit:
+            retry_after = max(1, int(window - (now - attempts[0])))
+            raise HTTPException(
+                status_code=429,
+                detail="too many login attempts, try again later",
+                headers={"Retry-After": str(retry_after)},
+            )
+        attempts.append(now)
+
+
+def reset_login_rate_limit() -> None:
+    with _login_lock:
+        _login_attempts.clear()
 
 
 # ---------------------------------------------------------------- audit log
