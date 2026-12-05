@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from mica_schemas import Transcript
 
 SERVICE = "asr"
@@ -70,6 +71,6 @@ async def run(
         with tempfile.TemporaryDirectory() as tmpdir:
             audio_path = Path(tmpdir) / f"input{suffix}"
             audio_path.write_bytes(audio)
-            return transcribe_audio_file(audio_path, case_id=case_id)
+            return await run_in_threadpool(transcribe_audio_file, audio_path, case_id=case_id)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"{type(exc).__name__}: {exc}")
