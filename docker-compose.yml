@@ -74,6 +74,12 @@ services:
     volumes:
       - uploads:/data/uploads
 
+  ui:
+    build: {context: ., dockerfile: services/ui/Dockerfile}
+    ports: ["3000:80"]
+    depends_on:
+      - api
+
   llm:
     <<: *common
     build: {context: ., dockerfile: services/llm/Dockerfile}

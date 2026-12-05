@@ -181,3 +181,25 @@ def test_login_rate_limit_returns_429(monkeypatch):
     r = login(username, PASSWORD)
     assert r.status_code == 429
     assert int(r.headers["retry-after"]) >= 1
+
+
+def test_admin_can_disable_user_and_cannot_disable_self():
+    admin = headers("admin")
+    doc_id, doc_name = make_user("doctor")
+    doc_token = login(doc_name).json()["access_token"]
+
+    assert client.delete(f"/users/{doc_id}", headers={"Authorization": f"Bearer {doc_token}"}).status_code == 403
+    r = client.delete(f"/users/{doc_id}", headers=admin)
+    assert r.status_code == 200 and r.json()["is_active"] is False
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {doc_token}"}).status_code == 401
+    assert login(doc_name).status_code == 401
+
+    me_id = client.get("/auth/me", headers=admin).json()["id"]
+    assert client.delete(f"/users/{me_id}", headers=admin).status_code == 400
+
+    # permanent delete removes the row while keeping audit history
+    assert client.delete(f"/users/{me_id}?permanent=true", headers=admin).status_code == 400
+    perm = client.delete(f"/users/{doc_id}?permanent=true", headers=admin)
+    assert perm.status_code == 200 and perm.json()["deleted"] == doc_id
+    with SessionLocal() as db:
+        assert db.get(User, doc_id) is None
