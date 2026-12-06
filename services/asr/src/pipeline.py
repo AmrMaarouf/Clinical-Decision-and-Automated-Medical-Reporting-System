@@ -235,6 +235,36 @@ def _get_diar():
     return _diar_pipe
 
 
+def _normalize_for_dedup(text: str) -> str:
+    t = re.sub(r"[\u064B-\u065F\u0670]", "", text.strip().lower())
+    t = t.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي").replace("ة", "ه")
+    t = re.sub(r"[^\w\s]", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def deduplicate_segments(
+    segs: list[dict], threshold: float = 0.9, window: int = 3
+) -> tuple[list[dict], int]:
+    """Drop consecutive/near-consecutive hallucinated repeats within the last `window` kept segments."""
+    kept: list[dict] = []
+    kept_norms: list[str] = []
+    dropped = 0
+    for seg in segs:
+        norm = _normalize_for_dedup(seg.get("text", ""))
+        is_dup = bool(norm) and any(
+            difflib.SequenceMatcher(None, norm, prev).ratio() >= threshold
+            for prev in kept_norms[-window:]
+        )
+        if is_dup:
+            dropped += 1
+            continue
+        kept.append(seg)
+        kept_norms.append(norm)
+    if dropped:
+        log.warning("تم حذف مقاطع مكررة ناتجة عن خطأ في التحويل (count=%d)", dropped)
+    return kept, dropped
+
+
 def _apply_dictionary(text: str) -> str:
     t = _LABEL.sub("", text.strip()).strip().strip('"""«»').strip()
     t = re.sub(r"([؟?!])\s*\.", r"\1", t).strip()
@@ -434,7 +464,7 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
         initial_prompt=WHISPER_PROMPT,
         word_timestamps=True,
         vad_filter=True,
-        vad_parameters={"min_silence_duration_ms": 500},
+        vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
         condition_on_previous_text=False,
         beam_size=BEAM_SIZE,
         temperature=[0.0, 0.2, 0.4],
@@ -526,6 +556,7 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
         s["confidence"] = min(1.0, max(0.0, round(sum(probs) / len(probs), 3))) if probs else None
 
     _llm_correct(segs, llm)
+    segs, _ = deduplicate_segments(segs)
 
     if not by_meaning and diar is not None:
         spk_roles, role_method = _identify_roles(segs, llm)

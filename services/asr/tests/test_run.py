@@ -82,3 +82,45 @@ def test_diarization_load_failure_logs_warning_and_returns_none(monkeypatch, cap
 
     assert res is None
     assert "Failed to load pyannote diarization pipeline" in caplog.text
+
+
+def test_deduplicate_segments_drops_6x_repeat_and_logs_warning(caplog):
+    import logging
+    import src.pipeline as pipeline_mod
+
+    segs = [
+        {"start": 0.0, "end": 2.0, "speaker": "SPEAKER_00", "text": "أهلاً بيك، إيه اللي بتشتكي منه؟"},
+        {"start": 2.5, "end": 5.0, "speaker": "SPEAKER_01", "text": "تمام هنعمل أشعة على الركبة ونشوفها بعدين."},
+        {"start": 5.1, "end": 7.5, "speaker": "SPEAKER_01", "text": "تمام هنعمل أشعة على الركبة ونشوفها بعدين"},
+        {"start": 7.6, "end": 10.0, "speaker": "SPEAKER_01", "text": "تمام، هنعمل أشعة على الركبة ونشوفها بعدين!"},
+        {"start": 10.1, "end": 12.5, "speaker": "SPEAKER_01", "text": "تمام هنعمل اشعة على الركبة ونشوفها بعدين."},
+        {"start": 12.6, "end": 15.0, "speaker": "SPEAKER_01", "text": "تمام هنعمل أشعة علي الركبة ونشوفها بعدين."},
+        {"start": 15.1, "end": 17.5, "speaker": "SPEAKER_01", "text": "تمام هنعمل أشعة على الركبة ونشوفها بعدين؟"},
+    ]
+
+    with caplog.at_level(logging.WARNING, logger="asr"):
+        kept, dropped = pipeline_mod.deduplicate_segments(segs)
+
+    assert dropped == 5
+    assert len(kept) == 2
+    assert kept[1]["start"] == 2.5 and kept[1]["end"] == 5.0
+    assert "تم حذف مقاطع مكررة ناتجة عن خطأ في التحويل" in caplog.text
+
+
+def test_deduplicate_segments_keeps_normal_non_repeating_segments(caplog):
+    import logging
+    import src.pipeline as pipeline_mod
+
+    segs = [
+        {"start": 0.0, "end": 2.0, "speaker": "SPEAKER_00", "text": "بتحس بوجع في الركبة إمتى؟"},
+        {"start": 2.2, "end": 4.5, "speaker": "SPEAKER_01", "text": "لما بنزل السلم أو أمشي مسافة طويلة."},
+        {"start": 4.8, "end": 6.5, "speaker": "SPEAKER_00", "text": "في سخونية أو تورم في المفصل؟"},
+        {"start": 6.8, "end": 9.0, "speaker": "SPEAKER_01", "text": "آه في ورم بسيط من تلات أيام."},
+    ]
+
+    with caplog.at_level(logging.WARNING, logger="asr"):
+        kept, dropped = pipeline_mod.deduplicate_segments(segs)
+
+    assert dropped == 0
+    assert kept == segs
+    assert "تم حذف مقاطع مكررة" not in caplog.text
