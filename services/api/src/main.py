@@ -8,9 +8,10 @@ import uuid
 from pathlib import Path
 from typing import Literal
 
+import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from mica_schemas.report import Report, Sections
 from pydantic import BaseModel, Field, ValidationError
@@ -33,7 +34,7 @@ from .auth import (
     verify_password,
 )
 from .db import AuditLog, Artifact, Case, SessionLocal, Task, UploadedFile, User, init_db
-from .fakes import STAGES
+from .fakes import STAGES, is_fake
 from .pipeline import run_pipeline
 from .storage import cleanup_expired_uploads, save_upload, upload_dir
 
@@ -493,6 +494,28 @@ def get_artifact(case_id: str, stage: str, user: CurrentUser = Depends(require_d
         audit(db, "view_artifact", user=user, case_id=case_id, detail=stage)
         db.commit()
         return artifact.data
+
+
+@app.get("/cases/{case_id}/xray/gradcam")
+def get_xray_gradcam(case_id: str, user: CurrentUser = Depends(require_doctor)):
+    """Proxy the Grad-CAM PNG from the xray service for the owning doctor."""
+    with SessionLocal() as db:
+        _owned_case_or_404(db, case_id, user)
+        if is_fake("xray"):
+            raise HTTPException(status_code=404, detail="gradcam not available in fake mode")
+        xray_url = os.getenv("XRAY_URL", "http://xray:8000").rstrip("/")
+        timeout = float(os.getenv("XRAY_TIMEOUT_S", "120"))
+        try:
+            resp = httpx.get(f"{xray_url}/files/{case_id}/gradcam.png", timeout=timeout)
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"xray service unreachable: {exc}")
+        if resp.status_code == 404:
+            raise HTTPException(status_code=404, detail="gradcam not found")
+        if resp.status_code >= 400:
+            raise HTTPException(status_code=502, detail=f"xray service returned {resp.status_code}")
+        audit(db, "view_gradcam", user=user, case_id=case_id)
+        db.commit()
+        return Response(content=resp.content, media_type="image/png")
 
 
 # ------------------------------------------------------------------ uploads

@@ -23,6 +23,16 @@ const HEADINGS = [
   ["plan", "الخطة"],
 ];
 
+const HEADING_MAP = Object.fromEntries(HEADINGS);
+
+const CLAIM_REASON_AR = {
+  unknown_number: "رقم غير موجود في المدخلات",
+  ungrounded_medication: "دواء غير مذكور في الجلسة",
+  definitive_diagnosis: "عبارة تشخيص قاطع",
+  missing_sources: "قسم بدون مصدر",
+  missing_review_prefix: "التقييم بدون عبارة مقترح للمراجعة",
+};
+
 const STATUS_AR = {
   draft: "مسودة",
   reviewed: "تمت المراجعة",
@@ -121,6 +131,11 @@ export default function ReportScreen({ caseId, doctorName, onBack }) {
   }
 
   const segMap = new Map((transcript?.segments || []).map((s) => [s.id, s]));
+  const claims = Array.isArray(report?.unsupported_claims) ? report.unsupported_claims : [];
+  const claimCounts = claims.reduce((acc, c) => {
+    acc.set(c.section, (acc.get(c.section) || 0) + 1);
+    return acc;
+  }, new Map());
 
   return (
     <>
@@ -193,10 +208,40 @@ export default function ReportScreen({ caseId, doctorName, onBack }) {
                 <p>مبني على التفريغ الصوتي، نتائج التحاليل، والأشعة المرفقة</p>
               </div>
 
+              {claims.length > 0 && (
+                <div className="claims-warning-card" role="alert">
+                  <div className="claims-warning-head">
+                    <AlertCircleIcon />
+                    <strong>تنبيهات الفحص الآلي: عبارات غير مدعومة بالمدخلات</strong>
+                  </div>
+                  <ul className="claims-warning-list">
+                    {claims.map((claim, idx) => {
+                      const claimText = String(
+                        claim.text ?? claim.quote ?? claim.claim ?? claim.excerpt ?? ""
+                      ).trim();
+                      return (
+                        <li key={idx} className="claims-warning-item">
+                          <div className="claims-warning-meta">
+                            <span className="source-tag source-review">
+                              {HEADING_MAP[claim.section] || claim.section}
+                            </span>
+                            <span className="claims-warning-reason">
+                              {CLAIM_REASON_AR[claim.reason] || claim.reason}
+                            </span>
+                          </div>
+                          {claimText && <div className="claims-warning-text">{claimText}</div>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
               {HEADINGS.map(([key, title]) => {
                 const sec = report.sections[key];
                 const isEditing = editing?.key === key;
                 const isAi = sec.generated_by === "llm";
+                const claimCount = claimCounts.get(key) || 0;
                 return (
                   <div
                     key={key}
@@ -212,6 +257,11 @@ export default function ReportScreen({ caseId, doctorName, onBack }) {
                             }`}
                           >
                             {report.status === "draft" ? "يحتاج مراجعة" : "تمت المراجعة"}
+                          </span>
+                        )}
+                        {claimCount > 0 && (
+                          <span className="source-tag section-claim-badge">
+                            تنبيه فحص آلي{claimCount > 1 ? ` (${claimCount})` : ""}
                           </span>
                         )}
                       </div>

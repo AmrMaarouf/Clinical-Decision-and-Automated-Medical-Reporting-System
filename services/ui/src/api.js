@@ -87,6 +87,17 @@ export async function getArtifact(caseId, stage) {
   return (await request(`/cases/${caseId}/artifacts/${stage}`)).json();
 }
 
+export async function getXrayGradcamUrl(caseId) {
+  try {
+    const res = await request(`/cases/${caseId}/xray/gradcam`);
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  } catch (err) {
+    if (err?.status === 404) return null;
+    throw err;
+  }
+}
+
 export async function patchReport(caseId, sections) {
   return (
     await request(`/cases/${caseId}/report`, {

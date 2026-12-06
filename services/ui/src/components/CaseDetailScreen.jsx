@@ -3,6 +3,7 @@ import {
   getArtifact,
   getReport,
   getTask,
+  getXrayGradcamUrl,
   listFiles,
   processCase,
   uploadCaseFile,
@@ -47,6 +48,22 @@ const FLAG_AR = {
   unknown: "غير معروف",
 };
 
+const XRAY_LABEL_AR = {
+  normal: "طبيعي",
+  pneumonia: "اشتباه التهاب رئوي",
+  uncertain: "غير مؤكد",
+};
+
+const XRAY_WARN_AR = {
+  low_resolution: "دقة الصورة منخفضة",
+  low_contrast: "تباين الصورة ضعيف",
+  unusual_brightness: "سطوع غير معتاد",
+  unusual_aspect_ratio: "نسبة أبعاد غير معتادة",
+  gradcam_focus_on_border: "خريطة الحرارة مركزة على الحواف، النتيجة أقل موثوقية",
+  gradcam_failed: "تعذّر إنشاء خريطة الحرارة",
+  possibly_not_chest_xray: "الصورة غالبًا مش أشعة صدر، النتيجة غير صالحة وما تتعتمدش",
+};
+
 function formatUnit(unit) {
   if (!unit) return "";
   const parts = unit.split(/((?:x\s*)?10\^\d+)/gi);
@@ -78,6 +95,7 @@ export default function CaseDetailScreen({
   const [transcript, setTranscript] = useState(null);
   const [labs, setLabs] = useState(null);
   const [xray, setXray] = useState(null);
+  const [gradcamUrl, setGradcamUrl] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -105,8 +123,34 @@ export default function CaseDetailScreen({
 
   useEffect(() => {
     setTask(null);
+    setGradcamUrl(null);
     loadAll().catch((e) => setError(e.message));
   }, [caseId]);
+
+  useEffect(() => {
+    if (!xray) {
+      setGradcamUrl(null);
+      return undefined;
+    }
+    let active = true;
+    let objectUrl = null;
+    getXrayGradcamUrl(caseId)
+      .then((url) => {
+        if (!active) {
+          if (url) URL.revokeObjectURL(url);
+          return;
+        }
+        objectUrl = url;
+        setGradcamUrl(url);
+      })
+      .catch(() => {
+        if (active) setGradcamUrl(null);
+      });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [caseId, xray]);
 
   useEffect(() => {
     if (!initialTaskId) return;
@@ -384,20 +428,40 @@ export default function CaseDetailScreen({
                         <h3>تحليل صورة الأشعة</h3>
                         <div className="evidence-meta">
                           <span className="source-tag source-ai">نتيجة مساعدة</span>
-                          <span>{xray.prediction?.label}</span>
+                          <span>{XRAY_LABEL_AR[xray.prediction?.label] || xray.prediction?.label}</span>
                         </div>
                       </div>
                     </div>
                   </div>
                   <div className="evidence-card-body">
                     <p style={{ margin: "0 0 6px", fontSize: 12.5 }}>
-                      <strong>التصنيف المقترح:</strong> {xray.prediction?.label} (احتمال{" "}
+                      <strong>التصنيف المقترح:</strong>{" "}
+                      {XRAY_LABEL_AR[xray.prediction?.label] || xray.prediction?.label} (احتمال{" "}
                       {xray.prediction?.probability != null
                         ? Math.round(xray.prediction.probability * 100) + "%"
                         : "-"}
                       )
                     </p>
-                    <small style={{ color: "var(--ink-faint)" }}>{xray.disclaimer}</small>
+                    {Array.isArray(xray.quality_warnings) && xray.quality_warnings.length > 0 && (
+                      <div className="xray-warning-list">
+                        {xray.quality_warnings.map((w, idx) => (
+                          <div key={idx} className="xray-warning-item">
+                            {XRAY_WARN_AR[w] || w}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {xray.disclaimer && <div className="xray-disclaimer">{xray.disclaimer}</div>}
+                    {gradcamUrl && (
+                      <div className="xray-gradcam-wrap">
+                        <img
+                          className="xray-gradcam-img"
+                          src={gradcamUrl}
+                          alt="خريطة الحرارة (Grad-CAM)"
+                        />
+                        <div className="xray-gradcam-caption">خريطة الحرارة (Grad-CAM)</div>
+                      </div>
+                    )}
                   </div>
                 </article>
               )}
