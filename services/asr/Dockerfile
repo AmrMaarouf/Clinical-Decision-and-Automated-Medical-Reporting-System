@@ -3,6 +3,8 @@
 ARG BASE_IMAGE=pytorch/pytorch:2.4.0-cuda12.1-cudnn9-runtime
 FROM ${BASE_IMAGE}
 
+ARG TORCH_INDEX_URL=""
+
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -11,14 +13,17 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # system packages for this service only
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
 
 # 1) third-party requirements first (heavy, changes rarely -> cached layer).
 #    The constraints file freezes torch/torchvision/torchaudio if the base image
 #    already ships them, so pip fails loudly instead of silently replacing torch.
 COPY services/asr/requirements.txt .
-RUN pip freeze | grep -iE '^(torch|torchvision|torchaudio)==' > /tmp/constraints.txt || true
+RUN if [ -n "$TORCH_INDEX_URL" ]; then \
+      pip install --index-url "$TORCH_INDEX_URL" torch==2.4.0 torchaudio==2.4.0; \
+    fi \
+    && pip freeze | grep -iE '^(torch|torchvision|torchaudio)==' > /tmp/constraints.txt || true
 RUN pip install -r requirements.txt -c /tmp/constraints.txt
 
 # 2) shared schemas (changes often, so it comes after requirements)
