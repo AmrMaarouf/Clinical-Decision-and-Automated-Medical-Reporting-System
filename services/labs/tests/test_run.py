@@ -79,9 +79,9 @@ def test_run_rejects_empty_file(monkeypatch):
 
 
 def _synthetic_cbc_png_bytes() -> bytes:
-    img = Image.new("RGB", (900, 360), "white")
+    img = Image.new("RGB", (1100, 420), "white")
     draw = ImageDraw.Draw(img)
-    font = ImageFont.load_default()
+    font = ImageFont.load_default(size=24)
     lines = [
         "Hemoglobin   10.2   g/dL      12.0 - 16.0",
         "WBC          7.1    10^3/uL   4.0 - 11.0",
@@ -92,8 +92,8 @@ def _synthetic_cbc_png_bytes() -> bytes:
     ]
     y = 30
     for line in lines:
-        draw.text((30, y), line, fill="black", font=font)
-        y += 45
+        draw.text((40, y), line, fill="black", font=font)
+        y += 60
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
