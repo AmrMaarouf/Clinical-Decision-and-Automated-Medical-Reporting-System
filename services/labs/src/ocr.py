@@ -140,6 +140,10 @@ CANONICAL_UNITS = {
     "fi": "fL",
     "f|": "fL",
     "ft": "fL",
+    "f!": "fL",
+    "f/": "fL",
+    "um3": "fL",
+    "um^3": "fL",
     "pg": "pg",
     "g/dl": "g/dL",
     "g/d1": "g/dL",
@@ -214,36 +218,41 @@ def compute_flag(value: float | None, ref_low: float | None, ref_high: float | N
     return "normal"
 
 
+def _find_unit_in_text(text: str) -> str | None:
+    text = text.strip()
+    if not text:
+        return None
+    for tok in text.split():
+        if u := normalize_unit(tok):
+            return u
+    return normalize_unit(text)
+
+
 def _parse_unit_and_range(tail_tokens: list[str]) -> tuple[str | None, float | None, float | None]:
     tail_text = " ".join(tail_tokens)
     ref_low = ref_high = None
     range_start = len(tail_text)
+    range_end = len(tail_text)
     if m := RANGE_RE.search(tail_text):
         lo, hi = float(m.group(1)), float(m.group(2))
         if lo <= hi:
             ref_low, ref_high = lo, hi
-            range_start = m.start()
+            range_start, range_end = m.start(), m.end()
     elif m := LT_RE.search(tail_text):
         ref_high = float(m.group(1))
-        range_start = m.start()
+        range_start, range_end = m.start(), m.end()
     elif m := GT_RE.search(tail_text):
         ref_low = float(m.group(1))
-        range_start = m.start()
+        range_start, range_end = m.start(), m.end()
     elif m := TWO_NUM_RANGE_RE.search(tail_text):
         lo, hi = float(m.group(1)), float(m.group(2))
         if lo <= hi:
             ref_low, ref_high = lo, hi
-            range_start = m.start()
+            range_start, range_end = m.start(), m.end()
 
-    unit_region = tail_text[:range_start].strip()
-    unit = None
-    if unit_region:
-        for tok in unit_region.split():
-            if u := normalize_unit(tok):
-                unit = u
-                break
-        if unit is None:
-            unit = normalize_unit(unit_region)
+    unit = _find_unit_in_text(tail_text[:range_start])
+    if unit is None and range_end < len(tail_text):
+        unit = _find_unit_in_text(tail_text[range_end:])
 
     return unit, ref_low, ref_high
 
@@ -275,6 +284,9 @@ def extract_cbc_details(rows, tests=None):
                     val = float(clean_number(w["text"]))
                     tail = [tw["text"] for tw in r["words"][j + 1:]]
                     unit, ref_low, ref_high = _parse_unit_and_range(tail)
+                    if unit is None and j > name_idx + 1:
+                        pre_text = " ".join(tw["text"] for tw in r["words"][name_idx + 1:j])
+                        unit = _find_unit_in_text(pre_text)
                     found.append({
                         "test": code,
                         "value": val,

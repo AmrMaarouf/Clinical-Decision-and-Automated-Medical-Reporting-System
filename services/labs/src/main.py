@@ -51,23 +51,28 @@ def _pdf_to_images(data: bytes) -> list[np.ndarray]:
     return images
 
 
-def _second_pass_item(item: dict, processed: dict) -> dict | None:
-    raw_row = item.get("row")
-    row = raw_row.get("words", []) if isinstance(raw_row, dict) else (raw_row or [])
-    img = processed.get("binary")
-    if img is None:
-        img = processed.get("gray")
+def _crop_row(row: list[dict], img: np.ndarray, pad: int = 10) -> np.ndarray | None:
     if img is None or not row:
         return None
     h, w = img.shape[:2]
-    pad = 8
     x1 = max(0, min(int(wd["left"]) for wd in row) - pad)
     y1 = max(0, min(int(wd["top"]) for wd in row) - pad)
     x2 = min(w, max(int(wd["left"]) + int(wd["width"]) for wd in row) + pad)
     y2 = min(h, max(int(wd["top"]) + int(wd["height"]) for wd in row) + pad)
     if x2 <= x1 or y2 <= y1:
         return None
-    crop = img[y1:y2, x1:x2]
+    return img[y1:y2, x1:x2]
+
+
+def _second_pass_item(item: dict, processed: dict) -> dict | None:
+    raw_row = item.get("row")
+    row = raw_row.get("words", []) if isinstance(raw_row, dict) else (raw_row or [])
+    img = processed.get("binary")
+    if img is None:
+        img = processed.get("gray")
+    crop = _crop_row(row, img, pad=8)
+    if crop is None:
+        return None
     words2 = extract_words(crop, psm=7)
     rows2 = group_words_into_rows(words2)
     for cand in extract_cbc_details(rows2):
@@ -79,6 +84,30 @@ def _second_pass_item(item: dict, processed: dict) -> dict | None:
                 cand["ref_high"] = item.get("ref_high")
             return cand
     return None
+
+
+def _fill_missing_metadata(item: dict, processed: dict) -> dict:
+    if item.get("unit") is not None and (
+        item.get("ref_low") is not None or item.get("ref_high") is not None
+    ):
+        return item
+    raw_row = item.get("row")
+    row = raw_row.get("words", []) if isinstance(raw_row, dict) else (raw_row or [])
+    crop = _crop_row(row, processed.get("gray"), pad=10)
+    if crop is None:
+        return item
+    words2 = extract_words(crop, psm=7)
+    rows2 = group_words_into_rows(words2)
+    for cand in extract_cbc_details(rows2):
+        if cand["test"] == item["test"]:
+            if item.get("unit") is None and cand.get("unit") is not None:
+                item["unit"] = cand["unit"]
+            if item.get("ref_low") is None and item.get("ref_high") is None:
+                if cand.get("ref_low") is not None or cand.get("ref_high") is not None:
+                    item["ref_low"] = cand["ref_low"]
+                    item["ref_high"] = cand["ref_high"]
+            break
+    return item
 
 
 def _to_lab_test(item: dict, warnings: list[str]) -> LabTest:
@@ -169,6 +198,7 @@ async def run(file: UploadFile = File(...), case_id: str = Form(...)):
                     better = _second_pass_item(item, processed)
                     if better is not None:
                         item = better
+                item = _fill_missing_metadata(item, processed)
                 tests.append(_to_lab_test(item, warnings))
 
     if not tests:

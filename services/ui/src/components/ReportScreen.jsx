@@ -30,17 +30,17 @@ const STATUS_AR = {
 };
 
 const NOT_MENTIONED = "غير مذكور في الجلسة";
-const UNIT_RE = /(\d+(?:\.\d+)?\s*(?:x\s*10\^\d+(?:\/[A-Za-z]+)?|[A-Za-z]+(?:\/[A-Za-z]+)+))/gi;
+const UNIT_RE = /(\d+(?:\.\d+)?\s*(?:(?:x\s*)?10\^\d+(?:\/[A-Za-z]+)?|[A-Za-z]+(?:\/[A-Za-z]+)+))/gi;
 
 function renderFormattedText(text) {
   const parts = text.split(UNIT_RE);
   return parts.map((part, idx) => {
     if (idx % 2 === 0) return part;
-    const subParts = part.split(/(x\s*10\^\d+)/gi);
+    const subParts = part.split(/((?:x\s*)?10\^\d+)/gi);
     return (
       <span key={idx} dir="ltr" className="ltr-unit">
         {subParts.map((sp, j) => {
-          const m = sp.match(/^x\s*10\^(\d+)$/i);
+          const m = sp.match(/^(?:x\s*)?10\^(\d+)$/i);
           if (m) {
             return (
               <span key={j}>
