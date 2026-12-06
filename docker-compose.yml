@@ -100,6 +100,16 @@ services:
     ports: ["8001:8000"]
     deploy: *gpu
 
+  asr-cpu:
+    <<: *common
+    profiles: ["cpu"]
+    build: {context: ., dockerfile: services/asr/Dockerfile}
+    volumes: [hf_models:/models]
+    ports: ["8001:8000"]
+    environment:
+      ASR_MODEL_SIZE: ${ASR_MODEL_SIZE:-small}
+      ASR_COMPUTE_TYPE: int8
+
   xray:
     <<: *common
     profiles: ["gpu"]

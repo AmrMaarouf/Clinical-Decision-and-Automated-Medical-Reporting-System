@@ -28,6 +28,7 @@ COPY fixtures /app/fixtures
 
 # 3) service code and tests
 COPY services/asr/src /app/src
+COPY services/asr/scripts /app/scripts
 COPY services/asr/tests /app/tests
 
 # non-root user; /models is pre-created so the named volume inherits its ownership
