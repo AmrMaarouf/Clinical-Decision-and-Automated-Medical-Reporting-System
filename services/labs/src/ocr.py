@@ -127,6 +127,181 @@ def find_test_in_rows(rows, test_code):
     return None
 
 
+RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)")
+LT_RE = re.compile(r"<\s*=?\s*(\d+(?:\.\d+)?)")
+GT_RE = re.compile(r">\s*=?\s*(\d+(?:\.\d+)?)")
+EXP_UNIT_RE = re.compile(r"^(?:x)?10[\^*°~'`4a-z]?([369])/([a-z0-9]+)$")
+TWO_NUM_RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*$")
+
+CANONICAL_UNITS = {
+    "%": "%",
+    "fl": "fL",
+    "f1": "fL",
+    "fi": "fL",
+    "f|": "fL",
+    "ft": "fL",
+    "f!": "fL",
+    "f/": "fL",
+    "um3": "fL",
+    "um^3": "fL",
+    "pg": "pg",
+    "g/dl": "g/dL",
+    "g/d1": "g/dL",
+    "g/di": "g/dL",
+    "mg/dl": "mg/dL",
+    "u/l": "U/L",
+    "mmol/l": "mmol/L",
+    "k/ul": "10^3/uL",
+    "m/ul": "10^6/uL",
+    "/ul": "/uL",
+}
+
+
+def normalize_unit(raw: str) -> str | None:
+    cleaned = raw.strip(".,;()[]").replace("µ", "u").replace("μ", "u")
+    if not cleaned:
+        return None
+    low = re.sub(r"\s+", "", cleaned).lower()
+    if low in CANONICAL_UNITS:
+        return CANONICAL_UNITS[low]
+    if m := EXP_UNIT_RE.fullmatch(low):
+        exp, denom = m.group(1), m.group(2)
+        denom_canon = "uL" if denom in {"ul", "uul", "pl", "il"} else ("L" if denom == "l" else denom)
+        return f"10^{exp}/{denom_canon}"
+    return None
+
+PLAUSIBLE_BOUNDS = {
+    "HGB": (3.0, 25.0),
+    "WBC": (0.1, 100.0),
+    "RBC": (1.0, 9.0),
+    "HCT": (5.0, 70.0),
+    "PLT": (5.0, 1500.0),
+    "MCV": (40.0, 140.0),
+    "MCH": (15.0, 50.0),
+    "MCHC": (20.0, 45.0),
+}
+
+
+def is_plausible(test_code: str, value: float) -> bool:
+    bounds = PLAUSIBLE_BOUNDS.get(test_code)
+    if bounds is None:
+        return True
+    return bounds[0] <= value <= bounds[1]
+
+
+def leading_digit_suggestion(
+    test_code: str, value: float, ref_low: float | None, ref_high: float | None
+) -> float | None:
+    s = f"{value:g}"
+    if len(s) < 2 or not s[0].isdigit():
+        return None
+    try:
+        candidate = float(s[1:])
+    except ValueError:
+        return None
+    if not is_plausible(test_code, candidate):
+        return None
+    if ref_low is not None and candidate < ref_low:
+        return None
+    if ref_high is not None and candidate > ref_high:
+        return None
+    return candidate
+
+
+def compute_flag(value: float | None, ref_low: float | None, ref_high: float | None) -> str:
+    if value is None or (ref_low is None and ref_high is None):
+        return "unknown"
+    if ref_low is not None and value < ref_low:
+        return "low"
+    if ref_high is not None and value > ref_high:
+        return "high"
+    return "normal"
+
+
+def _find_unit_in_text(text: str) -> str | None:
+    text = text.strip()
+    if not text:
+        return None
+    for tok in text.split():
+        if u := normalize_unit(tok):
+            return u
+    return normalize_unit(text)
+
+
+def _parse_unit_and_range(tail_tokens: list[str]) -> tuple[str | None, float | None, float | None]:
+    tail_text = " ".join(tail_tokens)
+    ref_low = ref_high = None
+    range_start = len(tail_text)
+    range_end = len(tail_text)
+    if m := RANGE_RE.search(tail_text):
+        lo, hi = float(m.group(1)), float(m.group(2))
+        if lo <= hi:
+            ref_low, ref_high = lo, hi
+            range_start, range_end = m.start(), m.end()
+    elif m := LT_RE.search(tail_text):
+        ref_high = float(m.group(1))
+        range_start, range_end = m.start(), m.end()
+    elif m := GT_RE.search(tail_text):
+        ref_low = float(m.group(1))
+        range_start, range_end = m.start(), m.end()
+    elif m := TWO_NUM_RANGE_RE.search(tail_text):
+        lo, hi = float(m.group(1)), float(m.group(2))
+        if lo <= hi:
+            ref_low, ref_high = lo, hi
+            range_start, range_end = m.start(), m.end()
+
+    unit = _find_unit_in_text(tail_text[:range_start])
+    if unit is None and range_end < len(tail_text):
+        unit = _find_unit_in_text(tail_text[range_end:])
+
+    return unit, ref_low, ref_high
+
+
+def extract_cbc_details(rows, tests=None):
+    """Extract CBC tests with value, confidence, unit, reference range, and row."""
+    found = []
+    for code in tests or CBC_ALIASES:
+        spec = CBC_ALIASES.get(code)
+        if not spec or not rows:
+            continue
+        for r in rows:
+            tokens = [re.sub(r"[^a-z]", "", w["text"].lower()) for w in r["words"]]
+            if any(ex in tokens or ex in r["text"].lower() for ex in spec["exclude"]):
+                continue
+            name_idx = None
+            for alias in spec["aliases"]:
+                a = alias.split()
+                for i in range(len(tokens) - len(a) + 1):
+                    if tokens[i:i + len(a)] == a:
+                        name_idx = i + len(a) - 1
+                        break
+                if name_idx is not None:
+                    break
+            if name_idx is None:
+                continue
+            for j, w in enumerate(r["words"][name_idx + 1:], start=name_idx + 1):
+                if is_number(w["text"]):
+                    val = float(clean_number(w["text"]))
+                    tail = [tw["text"] for tw in r["words"][j + 1:]]
+                    unit, ref_low, ref_high = _parse_unit_and_range(tail)
+                    if unit is None and j > name_idx + 1:
+                        pre_text = " ".join(tw["text"] for tw in r["words"][name_idx + 1:j])
+                        unit = _find_unit_in_text(pre_text)
+                    found.append({
+                        "test": code,
+                        "value": val,
+                        "confidence": w["confidence"],
+                        "unit": unit,
+                        "ref_low": ref_low,
+                        "ref_high": ref_high,
+                        "row": r,
+                    })
+                    break
+            if found and found[-1]["test"] == code:
+                break
+    return found
+
+
 def row_value_for_test(rows, test_code):
     """Notebook-compatible wrapper: value string only."""
     hit = find_test_in_rows(rows, test_code)
@@ -135,9 +310,7 @@ def row_value_for_test(rows, test_code):
 
 def extract_cbc_values(rows, tests=None):
     """Extract every known CBC test found in the rows."""
-    found = []
-    for code in tests or CBC_ALIASES:
-        hit = find_test_in_rows(rows, code)
-        if hit:
-            found.append({"test": code, "value": float(hit[0]), "confidence": hit[1]})
-    return found
+    return [
+        {"test": d["test"], "value": d["value"], "confidence": d["confidence"]}
+        for d in extract_cbc_details(rows, tests=tests)
+    ]

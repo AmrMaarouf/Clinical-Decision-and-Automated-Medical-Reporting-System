@@ -49,9 +49,9 @@ const FLAG_AR = {
 
 function formatUnit(unit) {
   if (!unit) return "";
-  const parts = unit.split(/(x\s*10\^\d+)/gi);
+  const parts = unit.split(/((?:x\s*)?10\^\d+)/gi);
   return parts.map((sp, i) => {
-    const m = sp.match(/^x\s*10\^(\d+)$/i);
+    const m = sp.match(/^(?:x\s*)?10\^(\d+)$/i);
     if (m) {
       return (
         <span key={i}>
