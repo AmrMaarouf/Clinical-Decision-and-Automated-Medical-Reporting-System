@@ -103,7 +103,12 @@ services:
   asr-cpu:
     <<: *common
     profiles: ["cpu"]
-    build: {context: ., dockerfile: services/asr/Dockerfile}
+    build:
+      context: .
+      dockerfile: services/asr/Dockerfile
+      args:
+        BASE_IMAGE: python:3.11-slim
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
     volumes: [hf_models:/models]
     ports: ["8001:8000"]
     environment:
@@ -117,6 +122,18 @@ services:
     volumes: [hf_models:/models]
     ports: ["8003:8000"]
     deploy: *gpu
+
+  xray-cpu:
+    <<: *common
+    profiles: ["cpu"]
+    build:
+      context: .
+      dockerfile: services/xray/Dockerfile
+      args:
+        BASE_IMAGE: python:3.11-slim
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+    volumes: [hf_models:/models]
+    ports: ["8003:8000"]
 
   ollama:
     profiles: ["local-llm"]
