@@ -52,7 +52,8 @@ def _pdf_to_images(data: bytes) -> list[np.ndarray]:
 
 
 def _second_pass_item(item: dict, processed: dict) -> dict | None:
-    row = item.get("row") or []
+    raw_row = item.get("row")
+    row = raw_row.get("words", []) if isinstance(raw_row, dict) else (raw_row or [])
     img = processed.get("binary")
     if img is None:
         img = processed.get("gray")
