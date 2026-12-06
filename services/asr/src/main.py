@@ -1,61 +1,76 @@
-from typing import List, Optional
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
+from fastapi.concurrency import run_in_threadpool
+from mica_schemas import Transcript
 
-from src.config import OCR_PSM, OCR_VARIANT
-from src.ocr import average_confidence, extract_cbc_values, extract_words, group_words_into_rows
-from src.preprocessing import decode_image, preprocess_array
+SERVICE = "asr"
+app = FastAPI(title=f"mica-{SERVICE}")
 
-app = FastAPI(title="MICA - Labs OCR")
-
-
-# ---------------------------------------------------------------------------
-# ASSUMED response shape. Replace these models (and build_labs_result below)
-# with the real labs schema from the `schemas/` folder.
-# ---------------------------------------------------------------------------
-class LabItem(BaseModel):
-    test: str
-    value: float
-    confidence: float
+CASE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+ALLOWED_EXT = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac", ".opus", ".mp4", ".webm", ".mpeg", ".3gp", ".amr"}
+MAX_BYTES = 200 * 1024 * 1024
 
 
-class LabsResult(BaseModel):
-    case_id: str
-    labs: List[LabItem]
-    ocr_confidence: float
-    warnings: Optional[List[str]] = None
+def is_fake() -> bool:
+    return os.getenv("ASR_FAKE", "1") == "1"
 
 
-def build_labs_result(case_id: str, labs: list, ocr_conf: float) -> LabsResult:
-    warnings = [] if labs else ["No known lab tests were found in the file"]
-    return LabsResult(
-        case_id=case_id,
-        labs=[LabItem(**item) for item in labs],
-        ocr_confidence=ocr_conf,
-        warnings=warnings or None,
-    )
+def _fixtures_dir() -> Path:
+    env = os.getenv("FIXTURES_DIR")
+    if env:
+        return Path(env)
+    for base in Path(__file__).resolve().parents:
+        candidate = base / "fixtures" / "v1"
+        if candidate.is_dir():
+            return candidate
+    raise FileNotFoundError("fixtures/v1 not found; set FIXTURES_DIR")
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {
+        "service": SERVICE,
+        "status": "ok",
+        "fake": is_fake(),
+    }
 
 
-@app.post("/run", response_model=LabsResult)
-async def run(case_id: str = Form(...), file: UploadFile = File(...)):
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="Empty file")
+@app.post("/run", response_model=Transcript)
+async def run(
+    file: UploadFile = File(...),
+    case_id: str = Form(...),
+):
+    """Audio file + case_id in -> validated mica_schemas.Transcript out."""
+    if not CASE_ID_RE.match(case_id):
+        raise HTTPException(status_code=422, detail="case_id must be 1-64 chars of [A-Za-z0-9_-]")
+
+    suffix = Path(file.filename or "audio.wav").suffix.lower() or ".wav"
+    if suffix not in ALLOWED_EXT:
+        raise HTTPException(status_code=422, detail=f"unsupported audio extension: {suffix}")
+
+    audio = await file.read()
+    if not audio:
+        raise HTTPException(status_code=400, detail="empty audio file")
+    if len(audio) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="audio file too large")
+
+    if is_fake():
+        path = _fixtures_dir() / "transcript.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["case_id"] = case_id
+        return Transcript.model_validate(data)
+
+    from .pipeline import transcribe_audio_file
 
     try:
-        image = decode_image(data)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
-
-    processed = preprocess_array(image)
-    words = extract_words(processed[OCR_VARIANT], psm=OCR_PSM)
-    rows = group_words_into_rows(words)
-    labs = extract_cbc_values(rows)
-
-    return build_labs_result(case_id, labs, average_confidence(words))
+        with tempfile.TemporaryDirectory() as tmpdir:
+            audio_path = Path(tmpdir) / f"input{suffix}"
+            audio_path.write_bytes(audio)
+            return await run_in_threadpool(transcribe_audio_file, audio_path, case_id=case_id)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"{type(exc).__name__}: {exc}")
