@@ -14,10 +14,24 @@ docker compose --profile gpu run --rm asr python scripts/prewarm.py
 
 ## Running on CPU (no NVIDIA GPU)
 
-Use the `cpu` profile, which runs `int8` quantization and defaults `ASR_MODEL_SIZE` to `small` (instead of `large-v3`):
+Use the `cpu` profile, which shares the `hf_models` volume (so weights download once) and defaults `ASR_MODEL_SIZE=small` and `ASR_COMPUTE_TYPE=int8`:
 
-```bash
-docker compose --profile cpu up asr-cpu
+1. Set these values in `.env`:
+
+```env
+ASR_FAKE=0
+ASR_URL=http://asr-cpu:8000
+ASR_MODEL_SIZE=small
+ASR_TIMEOUT_S=1800
 ```
 
-You can override the model size with `ASR_MODEL_SIZE=medium` (or `base`, `tiny`, `large-v3`). If `HF_TOKEN` is missing or `pyannote` fails to load, diarization logs a warning and falls back to `SPEAKER_00` without failing the request.
+(`ASR_TIMEOUT_S=1800` gives enough time for the first-run model download + CPU inference.)
+
+2. Optionally pre-warm the models once, then start the stack with the `cpu` profile:
+
+```bash
+docker compose --profile cpu run --rm asr-cpu python scripts/prewarm.py
+docker compose --profile cpu up -d
+```
+
+You can override the model size with `ASR_MODEL_SIZE=medium` (or `base`, `tiny`, `large-v3`) and `ASR_COMPUTE_TYPE` in `.env`. If `HF_TOKEN` is missing or `pyannote` fails to load, diarization logs a warning and falls back to `SPEAKER_00` without failing the request.
