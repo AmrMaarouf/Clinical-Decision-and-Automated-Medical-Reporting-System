@@ -54,3 +54,31 @@ def test_run_real_mode_mocked(monkeypatch):
     r = _post(TestClient(app), data=io.BytesIO(b"fakeaudio"), case_id="c_mock_02", filename="sample.mp4", ctype="video/mp4")
     assert r.status_code == 200
     assert Transcript.model_validate(r.json()).case_id == "c_mock_02"
+
+
+def test_diarization_load_failure_logs_warning_and_returns_none(monkeypatch, caplog):
+    import logging
+    import sys
+    import types
+    import src.pipeline as pipeline_mod
+
+    monkeypatch.setenv("HF_TOKEN", "hf_test_token")
+    monkeypatch.setattr(pipeline_mod, "_diar_pipe", None)
+
+    fake_pyannote = types.ModuleType("pyannote")
+    fake_audio = types.ModuleType("pyannote.audio")
+
+    class FailingPipeline:
+        @staticmethod
+        def from_pretrained(*args, **kwargs):
+            raise RuntimeError("hub unreachable")
+
+    fake_audio.Pipeline = FailingPipeline
+    monkeypatch.setitem(sys.modules, "pyannote", fake_pyannote)
+    monkeypatch.setitem(sys.modules, "pyannote.audio", fake_audio)
+
+    with caplog.at_level(logging.WARNING, logger="asr"):
+        res = pipeline_mod._get_diar()
+
+    assert res is None
+    assert "Failed to load pyannote diarization pipeline" in caplog.text

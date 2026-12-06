@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 
@@ -33,10 +34,13 @@ def _fixtures_dir() -> Path:
 
 @app.get("/health")
 def health():
+    pipeline_mod = sys.modules.get("src.pipeline")
+    ready = pipeline_mod.models_ready() if pipeline_mod is not None else False
     return {
         "service": SERVICE,
         "status": "ok",
         "fake": is_fake(),
+        "models_ready": ready,
     }
 
 

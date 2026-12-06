@@ -2,6 +2,7 @@
 import difflib
 import gc
 import json
+import logging
 import os
 import re
 import subprocess
@@ -13,7 +14,7 @@ import soundfile as sf
 import torch
 from mica_schemas import Segment, Transcript
 
-WHISPER_MODEL = os.getenv("ASR_WHISPER_MODEL", "large-v3")
+WHISPER_MODEL = os.getenv("ASR_MODEL_SIZE") or os.getenv("ASR_WHISPER_MODEL", "large-v3")
 LANGUAGE = os.getenv("ASR_LANGUAGE", "ar")
 BEAM_SIZE = int(os.getenv("ASR_BEAM_SIZE", "5"))
 NOISE_LEVEL = os.getenv("ASR_NOISE", "light")  # "off" | "light" | "medium"
@@ -183,8 +184,17 @@ NOISE_FILTERS = {
     "medium": "highpass=f=100,lowpass=f=7500,afftdn=nf=-30:nr=12,loudnorm=I=-18:TP=-2",
 }
 
+log = logging.getLogger("asr")
 _asr_model = None
 _diar_pipe = None
+
+
+def models_ready() -> bool:
+    if _asr_model is None:
+        return False
+    if os.getenv("HF_TOKEN") and _diar_pipe is None:
+        return False
+    return True
 
 
 def _get_asr():
@@ -204,13 +214,22 @@ def _get_diar():
     global _diar_pipe
     hf_token = os.getenv("HF_TOKEN")
     if not hf_token:
+        log.warning("HF_TOKEN is not set; speaker diarization disabled (all segments will be SPEAKER_00)")
         return None
     if _diar_pipe is None:
         from pyannote.audio import Pipeline
         try:
-            _diar_pipe = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1", token=hf_token)
-        except TypeError:
-            _diar_pipe = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1", use_auth_token=hf_token)
+            try:
+                _diar_pipe = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1", token=hf_token)
+            except TypeError:
+                _diar_pipe = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1", use_auth_token=hf_token)
+        except Exception as exc:
+            log.warning(
+                "Failed to load pyannote diarization pipeline (%s: %s); falling back to SPEAKER_00",
+                type(exc).__name__,
+                exc,
+            )
+            return None
         if _diar_pipe is not None and torch.cuda.is_available():
             _diar_pipe.to(torch.device("cuda"))
     return _diar_pipe
