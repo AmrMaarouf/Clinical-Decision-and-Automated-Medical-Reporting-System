@@ -89,6 +89,11 @@ def _run_asr(case_id: str) -> dict:
                          "ASR_TIMEOUT_S", "600", Transcript)
 
 
+def _run_labs(case_id: str) -> dict:
+    return _call_service("labs", "labs", case_id, "LABS_URL", "http://labs:8000",
+                         "LABS_TIMEOUT_S", "120", Labs)
+
+
 # ------------------------------------------------ services that take the OUTPUT of earlier stages
 def _get_artifact(case_id: str, stage: str):
     """The saved JSON output of an earlier stage of this case, or None."""
@@ -131,8 +136,14 @@ def _run_report(case_id: str) -> dict:
     return _post_json("/report", payload, Report)
 
 
-# stage -> function that calls the real service (stages not listed are not connected yet)
-REAL_STAGES = {"xray": _run_xray, "asr": _run_asr, "extract": _run_extract, "report": _run_report}
+# stage -> function that calls the real service
+REAL_STAGES = {
+    "xray": _run_xray,
+    "asr": _run_asr,
+    "labs": _run_labs,
+    "extract": _run_extract,
+    "report": _run_report,
+}
 
 
 def run_stage(stage: str, case_id: str) -> dict:
@@ -142,10 +153,7 @@ def run_stage(stage: str, case_id: str) -> dict:
     filename, model, flag = STAGE_CONFIG[stage]
 
     if not is_fake(stage):
-        if stage in REAL_STAGES:
-            return REAL_STAGES[stage](case_id)
-        # TODO: labs (the labs service has no POST /run yet)
-        raise NotImplementedError(f"{stage}: real service not connected yet (set {flag}=1)")
+        return REAL_STAGES[stage](case_id)
 
     # pretend the model takes time, so polling /tasks/{id} shows progress
     time.sleep(float(os.getenv("FAKE_DELAY_S", "1")))

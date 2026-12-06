@@ -17,12 +17,14 @@ import pandas as pd
 import pytesseract
 from pytesseract import Output
 
-from preprocessing import (
+from .config import (
     OCR_LANGUAGES,
     OUTPUT_DIR,
-    TEST_DIR,
     TESSERACT_CMD,
+    TEST_DIR,
     TRAIN_DIR,
+)
+from .preprocessing import (
     get_images,
     preprocess_image,
 )

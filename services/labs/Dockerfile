@@ -28,6 +28,7 @@ RUN pip install /schemas
 # 3) service code and tests
 COPY services/labs/src /app/src
 COPY services/labs/tests /app/tests
+COPY fixtures /app/fixtures
 
 # non-root user; /models is pre-created so the named volume inherits its ownership
 RUN mkdir -p /models \

@@ -21,14 +21,9 @@ import pandas as pd
 import pytesseract
 from pytesseract import Output
 
-from ocr_pipeline import _data_to_words
-from preprocessing import (
-    OCR_LANGUAGES,
-    TEST_DIR,
-    TRAIN_DIR,
-    get_images,
-    preprocess_image,
-)
+from .config import OCR_LANGUAGES, TEST_DIR, TRAIN_DIR
+from .ocr_pipeline import _data_to_words
+from .preprocessing import get_images, preprocess_image
 
 GT_PATH = Path("ground_truth") / "cbc_ground_truth.csv"
 GT_TESTS = ["HGB", "WBC", "RBC", "HCT", "PLT", "MCV"]   # tests to check
