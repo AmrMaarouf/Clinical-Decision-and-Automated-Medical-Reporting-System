@@ -49,10 +49,10 @@ services:
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
       USE_CELERY: "1"
-      XRAY_URL: http://xray:8000
-      ASR_URL: http://asr:8000
-      LABS_URL: http://labs:8000
-      LLM_URL: http://llm:8000
+      XRAY_URL: ${XRAY_URL:-http://xray:8000}
+      ASR_URL: ${ASR_URL:-http://asr:8000}
+      LABS_URL: ${LABS_URL:-http://labs:8000}
+      LLM_URL: ${LLM_URL:-http://llm:8000}
     volumes:
       - uploads:/data/uploads
 
@@ -69,10 +69,10 @@ services:
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
       USE_CELERY: "1"
-      XRAY_URL: http://xray:8000
-      ASR_URL: http://asr:8000
-      LABS_URL: http://labs:8000
-      LLM_URL: http://llm:8000
+      XRAY_URL: ${XRAY_URL:-http://xray:8000}
+      ASR_URL: ${ASR_URL:-http://asr:8000}
+      LABS_URL: ${LABS_URL:-http://labs:8000}
+      LLM_URL: ${LLM_URL:-http://llm:8000}
     volumes:
       - uploads:/data/uploads
 
@@ -108,7 +108,7 @@ services:
     ports: ["8001:8000"]
     environment:
       ASR_MODEL_SIZE: ${ASR_MODEL_SIZE:-small}
-      ASR_COMPUTE_TYPE: int8
+      ASR_COMPUTE_TYPE: ${ASR_COMPUTE_TYPE:-int8}
 
   xray:
     <<: *common
