@@ -51,6 +51,7 @@ services:
       USE_CELERY: "1"
       XRAY_URL: http://xray:8000
       ASR_URL: http://asr:8000
+      LABS_URL: http://labs:8000
       LLM_URL: http://llm:8000
     volumes:
       - uploads:/data/uploads
@@ -70,6 +71,7 @@ services:
       USE_CELERY: "1"
       XRAY_URL: http://xray:8000
       ASR_URL: http://asr:8000
+      LABS_URL: http://labs:8000
       LLM_URL: http://llm:8000
     volumes:
       - uploads:/data/uploads
