@@ -159,3 +159,11 @@ def test_plausibility_check_hct_231_5(monkeypatch):
     assert t.needs_review is True
     assert any("قيمة غير منطقية، راجع صورة التحليل" in w for w in labs.warnings)
     assert any("31.5" in w for w in labs.warnings)
+
+
+def test_normalize_unit_fl_variants():
+    from src.ocr import normalize_unit
+
+    for variant in ("fl", "FL", "f1", "fI", "f|", "ft"):
+        assert normalize_unit(variant) == "fL"
+    assert normalize_unit("unknown_unit") is None

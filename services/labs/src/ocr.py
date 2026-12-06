@@ -130,7 +130,41 @@ def find_test_in_rows(rows, test_code):
 RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)")
 LT_RE = re.compile(r"<\s*=?\s*(\d+(?:\.\d+)?)")
 GT_RE = re.compile(r">\s*=?\s*(\d+(?:\.\d+)?)")
-UNIT_TOKEN_RE = re.compile(r"^(?:%|fL|pg|g/dL|mg/dL|U/L|mmol/L|x?10\^\d+/[A-Za-z]+)$", re.IGNORECASE)
+EXP_UNIT_RE = re.compile(r"^(?:x)?10[\^*°~'`4a-z]?([369])/([a-z0-9]+)$")
+TWO_NUM_RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*$")
+
+CANONICAL_UNITS = {
+    "%": "%",
+    "fl": "fL",
+    "f1": "fL",
+    "fi": "fL",
+    "f|": "fL",
+    "ft": "fL",
+    "pg": "pg",
+    "g/dl": "g/dL",
+    "g/d1": "g/dL",
+    "g/di": "g/dL",
+    "mg/dl": "mg/dL",
+    "u/l": "U/L",
+    "mmol/l": "mmol/L",
+    "k/ul": "10^3/uL",
+    "m/ul": "10^6/uL",
+    "/ul": "/uL",
+}
+
+
+def normalize_unit(raw: str) -> str | None:
+    cleaned = raw.strip(".,;()[]").replace("µ", "u").replace("μ", "u")
+    if not cleaned:
+        return None
+    low = re.sub(r"\s+", "", cleaned).lower()
+    if low in CANONICAL_UNITS:
+        return CANONICAL_UNITS[low]
+    if m := EXP_UNIT_RE.fullmatch(low):
+        exp, denom = m.group(1), m.group(2)
+        denom_canon = "uL" if denom in {"ul", "uul", "pl", "il"} else ("L" if denom == "l" else denom)
+        return f"10^{exp}/{denom_canon}"
+    return None
 
 PLAUSIBLE_BOUNDS = {
     "HGB": (3.0, 25.0),
@@ -181,23 +215,35 @@ def compute_flag(value: float | None, ref_low: float | None, ref_high: float | N
 
 
 def _parse_unit_and_range(tail_tokens: list[str]) -> tuple[str | None, float | None, float | None]:
-    unit = None
-    for tok in tail_tokens:
-        cleaned = tok.strip(".,;()[]")
-        if UNIT_TOKEN_RE.match(cleaned):
-            unit = cleaned
-            break
-
     tail_text = " ".join(tail_tokens)
     ref_low = ref_high = None
+    range_start = len(tail_text)
     if m := RANGE_RE.search(tail_text):
         lo, hi = float(m.group(1)), float(m.group(2))
         if lo <= hi:
             ref_low, ref_high = lo, hi
+            range_start = m.start()
     elif m := LT_RE.search(tail_text):
         ref_high = float(m.group(1))
+        range_start = m.start()
     elif m := GT_RE.search(tail_text):
         ref_low = float(m.group(1))
+        range_start = m.start()
+    elif m := TWO_NUM_RANGE_RE.search(tail_text):
+        lo, hi = float(m.group(1)), float(m.group(2))
+        if lo <= hi:
+            ref_low, ref_high = lo, hi
+            range_start = m.start()
+
+    unit_region = tail_text[:range_start].strip()
+    unit = None
+    if unit_region:
+        for tok in unit_region.split():
+            if u := normalize_unit(tok):
+                unit = u
+                break
+        if unit is None:
+            unit = normalize_unit(unit_region)
 
     return unit, ref_low, ref_high
 
