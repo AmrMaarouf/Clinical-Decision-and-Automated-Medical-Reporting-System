@@ -95,3 +95,17 @@ def test_report_failure_returns_502(monkeypatch):
 def test_report_rejects_invalid_payload():
     r = client.post("/report", json={"extraction": {"case_id": "t005"}, "unknown": 1})
     assert r.status_code == 422
+
+
+def test_health_reports_llm_external(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
+    r_ext = client.get("/health")
+    assert r_ext.status_code == 200
+    assert r_ext.json()["status"] == "ok"
+    assert r_ext.json()["llm_external"] is True
+
+    monkeypatch.setenv("LLM_BASE_URL", "http://ollama:11434/v1")
+    r_loc = client.get("/health")
+    assert r_loc.status_code == 200
+    assert r_loc.json()["status"] == "ok"
+    assert r_loc.json()["llm_external"] is False

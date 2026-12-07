@@ -119,3 +119,45 @@ def test_cleanup_expired_uploads_removes_only_old_files(upload_folder, monkeypat
     remaining = client.get(f"/cases/{case_id}/files").json()
     assert [f["file_id"] for f in remaining] == [fresh_id]
     assert len(disk_files(upload_folder)) == 1
+
+
+def test_cleanup_expired_artifacts_skips_active_and_keeps_case(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from src.auth import CurrentUser, get_current_user
+    from src.db import Artifact, Case, SessionLocal, Task
+    from src.storage import cleanup_expired_artifacts
+
+    old_done = new_case()
+    old_active = new_case()
+    fresh_done = new_case()
+    old_ts = datetime.now(timezone.utc) - timedelta(hours=48)
+
+    with SessionLocal() as db:
+        for cid in (old_done, old_active):
+            db.get(Case, cid).created_at = old_ts
+        db.add(Artifact(case_id=old_done, stage="asr", data={"case_id": old_done}))
+        db.add(Artifact(case_id=old_done, stage="xray", data={"case_id": old_done}))
+        db.add(Task(id="t_old_done", case_id=old_done, status="done", stages={}, errors={}))
+
+        db.add(Artifact(case_id=old_active, stage="asr", data={"case_id": old_active}))
+        db.add(Task(id="t_old_run", case_id=old_active, status="running", stages={}, errors={}))
+
+        db.add(Artifact(case_id=fresh_done, stage="asr", data={"case_id": fresh_done}))
+        db.add(Task(id="t_fresh", case_id=fresh_done, status="done", stages={}, errors={}))
+        db.commit()
+
+        removed = cleanup_expired_artifacts(db, max_age_hours=24)
+        db.commit()
+        assert removed == 2
+
+        assert db.get(Case, old_done) is not None
+        assert db.query(Artifact).filter(Artifact.case_id == old_done).count() == 0
+        assert db.query(Task).filter(Task.case_id == old_done).count() == 0
+        assert db.query(Artifact).filter(Artifact.case_id == old_active).count() == 1
+        assert db.query(Artifact).filter(Artifact.case_id == fresh_done).count() == 1
+
+    monkeypatch.setenv("ARTIFACT_RETENTION_HOURS", "24")
+    app.dependency_overrides[get_current_user] = lambda: CurrentUser("uadmin", "admin", "admin")
+    r = client.post("/maintenance/cleanup")
+    assert r.status_code == 200
+    assert "removed_artifacts" in r.json() and r.json()["removed_artifacts"] == 0

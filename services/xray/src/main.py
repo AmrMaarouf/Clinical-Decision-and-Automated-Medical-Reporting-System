@@ -1,7 +1,9 @@
 import logging
 import os
 import re
+import shutil
 import threading
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -34,6 +36,34 @@ def _paths():
 
 def _ood_path() -> Path:
     return Path(os.getenv("XRAY_OOD", "/models/xray/ood_gate.npz"))       # optional
+
+
+def _out_retention_hours() -> float:
+    return float(os.getenv("XRAY_OUT_RETENTION_HOURS", "24"))
+
+
+def cleanup_expired_outputs(max_age_hours: float | None = None) -> int:
+    """Delete case output folders under XRAY_OUT_DIR older than `max_age_hours`."""
+    hours = _out_retention_hours() if max_age_hours is None else max_age_hours
+    if hours <= 0:
+        return 0
+    out_dir = _paths()[2]
+    if not out_dir.is_dir():
+        return 0
+    cutoff = time.time() - hours * 3600.0
+    removed = 0
+    for entry in out_dir.iterdir():
+        if entry.is_dir():
+            try:
+                if entry.stat().st_mtime < cutoff:
+                    shutil.rmtree(entry, ignore_errors=True)
+                    removed += 1
+            except OSError:
+                pass
+    return removed
+
+
+cleanup_expired_outputs()
 
 
 _engine = None
@@ -75,6 +105,7 @@ async def run(file: UploadFile = File(...), case_id: str = Form(...)):
     Output is an assistive note, not a diagnosis."""
     if not CASE_RE.match(case_id):
         raise HTTPException(422, "case_id must match [A-Za-z0-9_-]{1,64}")
+    cleanup_expired_outputs()
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "file too large (max 20 MB)")
@@ -117,6 +148,17 @@ def get_file(case_id: str, name: str):
     if not f.is_file():
         raise HTTPException(404)
     return FileResponse(f)
+
+
+@app.delete("/files/{case_id}")
+def delete_case_files(case_id: str):
+    if not CASE_RE.match(case_id):
+        raise HTTPException(404)
+    d = _paths()[2] / case_id
+    existed = d.is_dir()
+    if existed:
+        shutil.rmtree(d, ignore_errors=True)
+    return {"deleted": case_id, "existed": existed}
 
 
 @app.get("/demo", response_class=HTMLResponse, include_in_schema=False)

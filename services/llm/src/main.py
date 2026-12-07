@@ -1,7 +1,10 @@
+import ipaddress
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException
 from mica_schemas import Extraction, Labs, Report, Transcript, Xray
@@ -11,6 +14,7 @@ from .extract import run_extraction
 from .report.build import build_report
 
 SERVICE = "llm"
+log = logging.getLogger(SERVICE)
 app = FastAPI(title=f"mica-{SERVICE}")
 
 
@@ -24,6 +28,29 @@ class ReportRequest(BaseModel):
 
 def is_fake() -> bool:
     return os.getenv("LLM_FAKE", "1") == "1"
+
+
+def is_llm_external() -> bool:
+    url = os.getenv("LLM_BASE_URL", "").strip()
+    if not url:
+        return False
+    host = (urlparse(url).hostname or "").strip().lower()
+    if not host or host in {"ollama", "localhost", "127.0.0.1", "host.docker.internal"} or host.endswith(".local"):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local:
+            return False
+    except ValueError:
+        pass
+    return True
+
+
+if is_llm_external():
+    log.warning(
+        "LLM_BASE_URL points to an external endpoint (%s): only synthetic or de-identified data may be sent.",
+        os.getenv("LLM_BASE_URL", ""),
+    )
 
 
 def _fixtures_dir() -> Path:
@@ -41,7 +68,12 @@ def _fixtures_dir() -> Path:
 
 @app.get("/health")
 def health():
-    return {"service": SERVICE, "status": "ok", "fake": is_fake()}
+    return {
+        "service": SERVICE,
+        "status": "ok",
+        "fake": is_fake(),
+        "llm_external": is_llm_external(),
+    }
 
 
 @app.post("/run", response_model=Extraction)
