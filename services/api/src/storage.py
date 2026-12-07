@@ -12,8 +12,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy import delete
 
-from .db import UploadedFile
+from .db import Artifact, Case, Task, UploadedFile
 
 ALLOWED_EXTENSIONS = {
     "audio": {".wav", ".mp3", ".m4a"},
@@ -67,6 +68,39 @@ def save_upload(upload: UploadFile, case_id: str, kind: str) -> tuple[str, str, 
 
 def retention_hours() -> float:
     return float(os.getenv("UPLOAD_RETENTION_HOURS", "168"))  # 7 days by default; <= 0 disables
+
+
+def artifact_retention_hours() -> float:
+    return float(os.getenv("ARTIFACT_RETENTION_HOURS", "0"))  # 0 disables; recommended 720 (30d)
+
+
+def cleanup_expired_artifacts(db, max_age_hours: float | None = None) -> int:
+    """Delete Artifact and Task rows for cases older than `max_age_hours` (keeping Case & AuditLog)."""
+    hours = artifact_retention_hours() if max_age_hours is None else max_age_hours
+    if hours <= 0:
+        return 0
+
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    expired_cases = db.query(Case).filter(Case.created_at < cutoff).all()
+    if not expired_cases:
+        return 0
+
+    active_case_ids = {
+        row[0]
+        for row in db.query(Task.case_id)
+        .filter(Task.status.in_(("queued", "running")))
+        .distinct()
+        .all()
+    }
+
+    removed_artifacts = 0
+    for case in expired_cases:
+        if case.id in active_case_ids:
+            continue
+        res = db.execute(delete(Artifact).where(Artifact.case_id == case.id))
+        removed_artifacts += res.rowcount or 0
+        db.execute(delete(Task).where(Task.case_id == case.id))
+    return removed_artifacts
 
 
 def cleanup_expired_uploads(db, max_age_hours: float | None = None) -> int:

@@ -1,9 +1,12 @@
 import copy
 import json
+import logging
 import os
 import shutil
 import sys
 import tempfile
+import threading
+import time
 import uuid
 from pathlib import Path
 from typing import Literal
@@ -36,9 +39,15 @@ from .auth import (
 from .db import AuditLog, Artifact, Case, SessionLocal, Task, UploadedFile, User, init_db
 from .fakes import STAGES, is_fake
 from .pipeline import run_pipeline
-from .storage import cleanup_expired_uploads, save_upload, upload_dir
+from .storage import (
+    cleanup_expired_artifacts,
+    cleanup_expired_uploads,
+    save_upload,
+    upload_dir,
+)
 
 SERVICE = "api"
+log = logging.getLogger(SERVICE)
 app = FastAPI(title=f"mica-{SERVICE}")
 
 _cors_origins = [
@@ -58,10 +67,47 @@ if _cors_origins:
 init_db()       # create the tables on startup if they are missing
 seed_admin()    # first admin from ADMIN_USERNAME / ADMIN_PASSWORD, only if there is none yet
 with SessionLocal() as _db:
-    _removed = cleanup_expired_uploads(_db)
-    if _removed:
-        audit(_db, "retention_cleanup", detail=f"startup removed {_removed} files")
+    _removed_files = cleanup_expired_uploads(_db)
+    _removed_artifacts = cleanup_expired_artifacts(_db)
+    if _removed_files or _removed_artifacts:
+        audit(
+            _db,
+            "retention_cleanup",
+            detail=f"startup removed {_removed_files} files, {_removed_artifacts} artifacts",
+        )
         _db.commit()
+
+
+def _cleanup_interval_minutes() -> float:
+    return float(os.getenv("CLEANUP_INTERVAL_MIN", "60"))
+
+
+def _periodic_cleanup_loop(interval_s: float) -> None:
+    while True:
+        time.sleep(interval_s)
+        try:
+            with SessionLocal() as db:
+                removed_files = cleanup_expired_uploads(db)
+                removed_artifacts = cleanup_expired_artifacts(db)
+                if removed_files or removed_artifacts:
+                    audit(
+                        db,
+                        "retention_cleanup",
+                        detail=f"periodic removed {removed_files} files, {removed_artifacts} artifacts",
+                    )
+                    db.commit()
+        except Exception:
+            log.exception("periodic retention cleanup failed")
+
+
+_interval_min = _cleanup_interval_minutes()
+if _interval_min > 0:
+    threading.Thread(
+        target=_periodic_cleanup_loop,
+        args=(_interval_min * 60.0,),
+        daemon=True,
+        name="retention-cleanup",
+    ).start()
 
 
 @app.get("/health")
@@ -214,12 +260,18 @@ def read_audit(limit: int = 200, admin: CurrentUser = Depends(require_admin)):
 
 @app.post("/maintenance/cleanup")
 def run_retention_cleanup(admin: CurrentUser = Depends(require_admin)):
-    """Delete uploaded files older than UPLOAD_RETENTION_HOURS (admin only)."""
+    """Delete expired uploaded files and artifacts (admin only)."""
     with SessionLocal() as db:
-        removed = cleanup_expired_uploads(db)
-        audit(db, "retention_cleanup", user=admin, detail=f"removed {removed} files")
+        removed_files = cleanup_expired_uploads(db)
+        removed_artifacts = cleanup_expired_artifacts(db)
+        audit(
+            db,
+            "retention_cleanup",
+            user=admin,
+            detail=f"removed {removed_files} files, {removed_artifacts} artifacts",
+        )
         db.commit()
-    return {"removed_files": removed}
+    return {"removed_files": removed_files, "removed_artifacts": removed_artifacts}
 
 
 # ------------------------------------------------------------------ cases
@@ -284,6 +336,12 @@ def delete_case(case_id: str, user: CurrentUser = Depends(require_doctor)):
         db.commit()
 
     shutil.rmtree(upload_dir() / case_id, ignore_errors=True)
+    if not is_fake("xray"):
+        xray_url = os.getenv("XRAY_URL", "http://xray:8000").rstrip("/")
+        try:
+            httpx.delete(f"{xray_url}/files/{case_id}", timeout=5.0)
+        except httpx.HTTPError:
+            pass
     return {"deleted": case_id}
 
 
