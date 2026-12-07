@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .grounding import verify
 from .preprocess import preprocess_transcript
 
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"
 MAX_RETRIES = 2 
 
 

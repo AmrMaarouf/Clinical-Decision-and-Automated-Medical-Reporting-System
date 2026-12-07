@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
 
-from mica_schemas import Extraction
+import pytest
+from mica_schemas import Extraction, Medication
 
+from eval.check_gold import check_medication_doses
 from eval.extraction_eval import evaluate_predictions, format_markdown_table, score_case
 
 FX = Path("/app/fixtures/v1") if Path("/app/fixtures/v1").is_dir() else (
@@ -47,3 +49,23 @@ def test_hallucination_rate_and_markdown_output():
     assert round(summary["hallucination_pct"], 2) == 14.29
     md = format_markdown_table(summary, model="test-model", prompt_version="v3", split="dev")
     assert "| **OVERALL (Micro)** |" in md and "test-model" in md
+
+
+def test_check_medication_doses_in_memory():
+    ok_ar = Extraction(
+        case_id="c_ok",
+        medications=[
+            Medication(name="Brufen", dose="٤٠٠", frequency="مرتين", evidence="بروفين 400 مرتين", segment_id=0),
+            Medication(name="Rubamit", dose=None, frequency="مرتين", evidence="رُباميت مرتين", segment_id=1),
+        ],
+    )
+    check_medication_doses("c_ok", ok_ar)
+
+    bad = Extraction(
+        case_id="c_bad",
+        medications=[
+            Medication(name="Brufen", dose="400", frequency="مرتين", evidence="رُباميت مرتين في اليوم", segment_id=1),
+        ],
+    )
+    with pytest.raises(ValueError, match="c_bad.*Brufen"):
+        check_medication_doses("c_bad", bad)

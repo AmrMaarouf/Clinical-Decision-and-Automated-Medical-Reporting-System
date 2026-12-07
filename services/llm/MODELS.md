@@ -1,7 +1,7 @@
 # MICA LLM Service — Models & Configuration
 
 ## Frozen Settings
-- **Extraction prompt version:** `v3` (`services/llm/src/extract.py`)
+- **Extraction prompt version:** `v4` (`services/llm/src/extract.py`; `v3` is historical)
 - **Report prompt version:** `report-v1` (`services/llm/src/report/narrative.py`)
 - **Decoding:** `temperature = 0.0`, `response_format = {"type": "json_object"}`, `MAX_RETRIES = 2`
 - **Chunking:** `max_segments = 40`, `max_chars = 6000`, `overlap = 4` (`services/llm/src/chunking.py`)
@@ -28,4 +28,11 @@
   docker run --rm --env-file .env mica-llm:ci python -m eval.extraction_eval --split dev --delay 1.5
   docker run --rm --env-file .env mica-llm:ci python -m eval.extraction_eval --split test --delay 1.5
   ```
+
+## v4 (pending re-run)
+Prompt `v4` (`Rule 2`, `Rule 4`, `FEWSHOT` #3) has not been re-evaluated yet. Reproduce with:
+```bash
+docker run --rm --env-file .env mica-llm:ci python -m eval.extraction_eval --split dev --delay 1.5
+docker run --rm --env-file .env mica-llm:ci python -m eval.extraction_eval --split test --delay 1.5
+```
 

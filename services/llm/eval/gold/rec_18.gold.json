@@ -52,7 +52,7 @@
       "evidence": "Brufen رُباميت مرتين في اليوم",
       "segment_id": 11,
       "name": "Brufen",
-      "dose": "400",
+      "dose": null,
       "frequency": "مرتين في اليوم"
     }
   ],
