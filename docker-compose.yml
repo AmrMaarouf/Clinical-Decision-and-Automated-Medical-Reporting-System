@@ -18,6 +18,7 @@ x-gpu: &gpu
 services:
   redis:
     image: redis:7
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -26,6 +27,7 @@ services:
 
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
     volumes:
@@ -39,6 +41,7 @@ services:
   api:
     <<: *common
     build: {context: ., dockerfile: services/api/Dockerfile}
+    restart: unless-stopped
     ports: ["8000:8000"]
     depends_on:
       redis: {condition: service_healthy}
@@ -59,7 +62,14 @@ services:
   worker:
     <<: *common
     build: {context: ., dockerfile: services/api/Dockerfile}
+    restart: unless-stopped
     command: ["celery", "-A", "src.worker", "worker", "--loglevel=info"]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "src.worker", "inspect", "ping"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     depends_on:
       redis: {condition: service_healthy}
       postgres: {condition: service_healthy}
@@ -77,7 +87,12 @@ services:
       - uploads:/data/uploads
 
   ui:
-    build: {context: ., dockerfile: services/ui/Dockerfile}
+    build:
+      context: .
+      dockerfile: services/ui/Dockerfile
+      args:
+        VITE_API_URL: /api
+    restart: unless-stopped
     ports: ["3000:80"]
     depends_on:
       - api
@@ -85,19 +100,18 @@ services:
   llm:
     <<: *common
     build: {context: ., dockerfile: services/llm/Dockerfile}
-    ports: ["8004:8000"]
+    restart: unless-stopped
 
   labs:
     <<: *common
     build: {context: ., dockerfile: services/labs/Dockerfile}
-    ports: ["8002:8000"]
+    restart: unless-stopped
 
   asr:
     <<: *common
     profiles: ["gpu"]
     build: {context: ., dockerfile: services/asr/Dockerfile}
     volumes: [hf_models:/models]
-    ports: ["8001:8000"]
     deploy: *gpu
 
   asr-cpu:
@@ -109,8 +123,8 @@ services:
       args:
         BASE_IMAGE: python:3.11-slim
         TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+    restart: unless-stopped
     volumes: [hf_models:/models]
-    ports: ["8001:8000"]
     environment:
       ASR_MODEL_SIZE: ${ASR_MODEL_SIZE:-small}
       ASR_COMPUTE_TYPE: ${ASR_COMPUTE_TYPE:-int8}
@@ -120,7 +134,6 @@ services:
     profiles: ["gpu"]
     build: {context: ., dockerfile: services/xray/Dockerfile}
     volumes: [hf_models:/models]
-    ports: ["8003:8000"]
     deploy: *gpu
 
   xray-cpu:
@@ -132,8 +145,8 @@ services:
       args:
         BASE_IMAGE: python:3.11-slim
         TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+    restart: unless-stopped
     volumes: [hf_models:/models]
-    ports: ["8003:8000"]
 
   ollama:
     profiles: ["local-llm"]
