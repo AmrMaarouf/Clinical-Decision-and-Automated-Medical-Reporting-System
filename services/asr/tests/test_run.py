@@ -172,3 +172,20 @@ def test_segments_to_words_drops_whisper_silence_hallucinations(caplog):
 
     assert kept == []
     assert "تم حذف مقاطع صامتة/هلوسة" in caplog.text
+
+
+def test_apply_dictionary_fixes_thyroid_terms_and_latin_typos():
+    import src.pipeline as pipeline_mod
+
+    out = pipeline_mod._apply_dictionary("عملنا Cyroid Antibody وعندها هايبوثيرويديزم و hypocyroidism و فري تي فور")
+    assert "Thyroid Antibody" in out
+    assert "hypothyroidism" in out
+    assert "hypocyroidism" not in out
+    assert "Free T4" in out
+
+
+def test_safe_text_allows_short_segment_fix_and_blocks_rewrites():
+    import src.pipeline as pipeline_mod
+
+    assert pipeline_mod._safe_text("بشكل متفرق", "بشكل ملحوظ") == "بشكل ملحوظ"
+    assert pipeline_mod._safe_text("كلام قصير", "جملة مختلفة تماما ومزود عليها كلام كتير") == "كلام قصير"

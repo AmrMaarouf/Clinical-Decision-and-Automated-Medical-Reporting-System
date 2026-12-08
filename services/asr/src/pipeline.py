@@ -91,6 +91,10 @@ MEDICAL_DICT = {
     "سيستايتس": "cystitis", "بروستاتايتس": "prostatitis", "بيلونفرايتس": "pyelonephritis",
     "يو تي اي": "UTI", "جويتر": "goiter", "نودول": "nodule",
     "هايبو ثايرويد": "hypothyroidism", "هايبر ثايرويد": "hyperthyroidism",
+    "هايبوثيرويديزم": "hypothyroidism", "هايبوثايرويديزم": "hypothyroidism",
+    "هايبرثيرويديزم": "hyperthyroidism", "هايبوثيرويد": "hypothyroidism",
+    "فري تي فور": "Free T4", "فري تي 4": "Free T4",
+    "ثايرويد انتي بودي": "Thyroid Antibody", "ثايرويد انتيبودي": "Thyroid Antibody",
     "بي سي او اس": "PCOS", "بوليسيستيك": "polycystic", "فايبرويد": "fibroid",
     "فايبرويدز": "fibroids", "اوفيريان سيست": "ovarian cyst", "سيست": "cyst",
     "بليفيك": "pelvic", "ايكتوبيك": "ectopic", "بري ايكلامبسيا": "preeclampsia",
@@ -320,6 +324,8 @@ def deduplicate_segments(
 def _apply_dictionary(text: str) -> str:
     t = _LABEL.sub("", text.strip()).strip().strip('"""«»').strip()
     t = re.sub(r"([؟?!])\s*\.", r"\1", t).strip()
+    t = re.sub(r"\bcyroid\b", "Thyroid", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bhypocyroidism\b", "hypothyroidism", t, flags=re.IGNORECASE)
     for p, v in REPLACERS:
         t = p.sub(v, t)
     return t
@@ -359,11 +365,12 @@ def _heuristic_roles(segs: list[dict]) -> dict[str, str]:
 
 
 CORRECT_SYSTEM = """You are correcting an automatic speech-recognition (ASR) transcript of an Egyptian Arabic doctor-patient consultation.
-Fix words that are clearly misheard. English medical terms, drug names and test names must be written in English letters.
+Fix words that are clearly misheard phonetically OR contradict the medical/conversational context (e.g. an antonym or wrong word like "مش حار" when asking about feeling cold -> "مش ساقع", "سقعوا ساخنين" -> "بيبقوا ساقعين", "نبدأ العلاقة" -> "نبدأ العلاج", "ابدى" -> "أبطأ").
+English medical terms, drug names and test names must be written in English letters.
 STRICT RULES:
 - Keep Egyptian dialect. Do NOT translate Arabic to English. Keep fillers. Do NOT add information.
 - NEVER remove, add, or flip negation words (لا، مفيش، مش، معنديش، عمري ما).
-Input is {"items": [{"id": int, "text": str}]}. Return ONLY valid JSON: {"items": [{"id": int, "text": str}]} with the same ids."""
+Input is {"items": [{"id": int, "role": str, "text": str}]}. Return ONLY valid JSON: {"items": [{"id": int, "text": str}]} with the same ids."""
 
 ROLE_SYSTEM = """Below is a transcript of a medical consultation in Egyptian Arabic. Speakers are anonymous labels.
 Assign each label: "Doctor", "Patient", or "Other".
@@ -371,6 +378,7 @@ Exactly one label must be "Doctor" and at least one must be "Patient".
 Return ONLY JSON such as {"SPEAKER_00": "Doctor", "SPEAKER_01": "Patient"}."""
 
 SPLIT_SYSTEM = """You receive words of a doctor-patient consultation in Egyptian Arabic, each with an index (index:word).
+The Doctor asks clinical questions, orders tests/labs, gives diagnoses, and prescribes treatment; the Patient describes symptoms and answers.
 Return ONLY valid JSON: {"turns": [{"start": <index>, "speaker": "Doctor" | "Patient" | "Other"}]}.
 The first item must start at the first index."""
 
@@ -431,7 +439,8 @@ def _safe_text(original: str, corrected: str, min_ratio: float = 0.6) -> str:
         return original
     if abs(len(original.split()) - len(corrected.split())) > 1:
         return original
-    return corrected if difflib.SequenceMatcher(None, original, corrected).ratio() >= min_ratio else original
+    threshold = 0.45 if len(original.split()) <= 3 else min_ratio
+    return corrected if difflib.SequenceMatcher(None, original, corrected).ratio() >= threshold else original
 
 
 def _llm_correct(segs: list[dict], llm: Optional[OpenAICompatLLM]) -> None:
@@ -439,7 +448,7 @@ def _llm_correct(segs: list[dict], llm: Optional[OpenAICompatLLM]) -> None:
         return
     for i in range(0, len(segs), LLM_BATCH):
         chunk = segs[i:i + LLM_BATCH]
-        payload = {"items": [{"id": j, "text": s["text"]} for j, s in enumerate(chunk)]}
+        payload = {"items": [{"id": j, "role": s.get("role", "unknown"), "text": s["text"]} for j, s in enumerate(chunk)]}
         try:
             raw = _parse_json(llm.ask(CORRECT_SYSTEM, json.dumps(payload, ensure_ascii=False)))
             fixed = raw["items"] if isinstance(raw, dict) else raw
@@ -644,7 +653,8 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
     for w in words:
         w_role = w.get("role", "unknown")
         prob = w.get("prob")
-        if cur and cur["speaker"] == w["speaker"] and cur["role"] == w_role and (w["start"] - cur["end"]) < 2.0:
+        same_turn = (cur["role"] == w_role) if by_meaning else (cur["speaker"] == w["speaker"] and cur["role"] == w_role)
+        if cur and same_turn and (w["start"] - cur["end"]) < 2.0:
             cur["end"] = w["end"]
             cur["text"] += w["text"]
             if prob is not None:
