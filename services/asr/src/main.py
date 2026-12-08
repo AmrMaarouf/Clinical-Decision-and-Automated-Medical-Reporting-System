@@ -36,12 +36,16 @@ def _fixtures_dir() -> Path:
 def health():
     pipeline_mod = sys.modules.get("src.pipeline")
     ready = pipeline_mod.models_ready() if pipeline_mod is not None else False
-    return {
+    payload = {
         "service": SERVICE,
         "status": "ok",
         "fake": is_fake(),
         "models_ready": ready,
     }
+    if pipeline_mod is not None:
+        # makes it obvious *what* a tunnel is actually serving (model / device / language)
+        payload.update(pipeline_mod.model_info())
+    return payload
 
 
 @app.post("/run", response_model=Transcript)

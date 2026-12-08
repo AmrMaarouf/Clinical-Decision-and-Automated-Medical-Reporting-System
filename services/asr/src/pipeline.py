@@ -1,6 +1,7 @@
 """Core ASR + Diarization + Arabic medical dictionary pipeline for MICA ASR service."""
 import difflib
 import gc
+import inspect
 import json
 import logging
 import os
@@ -17,12 +18,24 @@ from mica_schemas import Segment, Transcript
 WHISPER_MODEL = os.getenv("ASR_MODEL_SIZE") or os.getenv("ASR_WHISPER_MODEL", "large-v3")
 LANGUAGE = os.getenv("ASR_LANGUAGE", "ar")
 BEAM_SIZE = int(os.getenv("ASR_BEAM_SIZE", "5"))
-NOISE_LEVEL = os.getenv("ASR_NOISE", "light")  # "off" | "light" | "medium"
+NOISE_LEVEL = os.getenv("ASR_NOISE", "off")  # "off" | "light" | "medium" (denoising hurts ASR more than it helps)
+FFMPEG_FILTER = os.getenv("ASR_FFMPEG_FILTER", "").strip()  # full -af override
 MIN_SPEAKERS = int(os.getenv("ASR_MIN_SPEAKERS", "2"))
 MAX_SPEAKERS = int(os.getenv("ASR_MAX_SPEAKERS", "4"))
 MIN_SPEAKER_SECONDS = float(os.getenv("ASR_MIN_SPEAKER_SECONDS", "2.0"))
 SPEAKER_MODE = os.getenv("ASR_SPEAKER_MODE", "hybrid" if os.getenv("ASR_USE_LLM", "0") == "1" else "audio")
 LLM_BATCH = int(os.getenv("ASR_LLM_BATCH", "8"))
+
+# --- decoding knobs (all overridable, so a Kaggle/CPU profile can be tuned without code changes) ---
+VAD_MIN_SILENCE_MS = int(os.getenv("ASR_VAD_MIN_SILENCE_MS", "1000"))   # 500ms cut words at every short pause
+VAD_SPEECH_PAD_MS = int(os.getenv("ASR_VAD_SPEECH_PAD_MS", "400"))
+VAD_THRESHOLD = float(os.getenv("ASR_VAD_THRESHOLD", "0.45"))
+CONDITION_ON_PREVIOUS_TEXT = os.getenv("ASR_CONDITION_ON_PREV", "0") == "1"
+TEMPERATURES = [float(t) for t in os.getenv("ASR_TEMPERATURES", "0.0,0.2").split(",") if t.strip()]
+COMPRESSION_RATIO_THRESHOLD = float(os.getenv("ASR_COMPRESSION_RATIO", "2.4"))
+LOG_PROB_THRESHOLD = float(os.getenv("ASR_LOG_PROB", "-1.0"))
+NO_SPEECH_THRESHOLD = float(os.getenv("ASR_NO_SPEECH", "0.6"))
+HOTWORDS = os.getenv("ASR_HOTWORDS", "").strip()
 
 MEDICAL_DICT = {
     "سي بي سي": "CBC", "سى بى سى": "CBC", "اكس راي": "X-ray", "إكس راي": "X-ray", "اكسراي": "X-ray",
@@ -159,9 +172,25 @@ DRUG_DICT = {
 
 MEDICAL_DICT.update(DRUG_DICT)
 
-WHISPER_PROMPT = (
-    "بقالي كام يوم عندي صداع ووجع في دماغي، وعملت CBC و MRI إمبارح، "
-    "وباخد Panadol بس مفيش فايدة. يعني... أممم، مش عارف."
+WHISPER_PROMPT = os.getenv("ASR_INITIAL_PROMPT") or (
+    "المريض بيقول للدكتور: بقالي كام يوم عندي وجع في رقبتي وكتفي وضهري، "
+    "والركبة بتتقل وبتوجعني لما بنزل السلم، وعملت أشعة MRI و CBC، "
+    "وباخد Brufen 400 مرتين في اليوم. الدكتور بيسأل: فيه سخونية أو تورم؟ "
+    "بتقدر تمشي عليها؟ عندك حساسية من أي أدوية؟"
+)
+
+# Whisper's Arabic hallucinations on silence/noise. These leak into the transcript
+# and are never something a real consultation contains.
+HALLUCINATIONS = (
+    "ترجمة نانسي قنقر",
+    "ترجمه نانسي قنقر",
+    "اشترك في القناة",
+    "اشتركوا في القناة",
+    "لا تنسى الاشتراك",
+    "شكرا للمشاهدة",
+    "شكراً للمشاهدة",
+    "المزيد من الفيديوهات",
+    "ترجمة آلاء",
 )
 
 _AR = r"\u0600-\u06FF"
@@ -179,9 +208,11 @@ _LABEL = re.compile(r"(?<![\u0600-\u06FF])(?:المريضة|المريض|الد�
 _Q = re.compile(r"(؟|\?|(?<![\u0600-\u06FF])(إيه|ايه|ليه|امتى|إمتى|فين|إزاي|ازاي|كام|هل|مين|بتحس|حاسس|حاسة)(?![\u0600-\u06FF]))")
 
 NOISE_FILTERS = {
-    "off": "loudnorm=I=-18:TP=-2",
-    "light": "highpass=f=80,afftdn=nf=-25,loudnorm=I=-18:TP=-2",
-    "medium": "highpass=f=100,lowpass=f=7500,afftdn=nf=-30:nr=12,loudnorm=I=-18:TP=-2",
+    # For ASR, less is more: spectral denoising (afftdn) eats the consonants that
+    # distinguish Egyptian dialect words (ظ/ط، ك/ق) and Silero VAD then drops them.
+    "off": "highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11",
+    "light": "highpass=f=70,afftdn=nf=-40:nr=6,loudnorm=I=-16:TP=-1.5:LRA=11",
+    "medium": "highpass=f=100,lowpass=f=7800,afftdn=nf=-32:nr=10,loudnorm=I=-16:TP=-1.5:LRA=11",
 }
 
 log = logging.getLogger("asr")
@@ -197,15 +228,36 @@ def models_ready() -> bool:
     return True
 
 
+def _device() -> str:
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _compute_type() -> str:
+    return os.getenv("ASR_COMPUTE_TYPE") or ("float16" if _device() == "cuda" else "int8")
+
+
+def model_info() -> dict:
+    """What the service is *actually* running (visible from /health, e.g. through a tunnel)."""
+    return {
+        "model": WHISPER_MODEL,
+        "device": _device(),
+        "compute_type": _compute_type(),
+        "language": LANGUAGE,
+        "beam_size": BEAM_SIZE,
+        "noise_filter": FFMPEG_FILTER or NOISE_LEVEL,
+        "model_loaded": _asr_model is not None,
+        "diarization_loaded": _diar_pipe is not None,
+    }
+
+
 def _get_asr():
     global _asr_model
     if _asr_model is None:
         from faster_whisper import WhisperModel
-        device = "cuda" if torch.cuda.is_available() else "cpu"
         _asr_model = WhisperModel(
             WHISPER_MODEL,
-            device=device,
-            compute_type=os.getenv("ASR_COMPUTE_TYPE") or ("float16" if device == "cuda" else "int8"),
+            device=_device(),
+            compute_type=_compute_type(),
         )
     return _asr_model
 
@@ -273,12 +325,21 @@ def _apply_dictionary(text: str) -> str:
     return t
 
 
+_HALLUCINATION_NORMS = tuple(_normalize_for_dedup(h) for h in HALLUCINATIONS)
+
+
+def _is_hallucination(text: str) -> bool:
+    norm = _normalize_for_dedup(text)
+    return bool(norm) and any(h in norm for h in _HALLUCINATION_NORMS)
+
+
 def _preprocess_audio(src: str, dst: str) -> None:
-    af = NOISE_FILTERS.get(NOISE_LEVEL, NOISE_FILTERS["light"])
-    r = subprocess.run(
-        ["ffmpeg", "-y", "-i", src, "-vn", "-ac", "1", "-ar", "16000", "-af", af, dst],
-        capture_output=True, text=True,
-    )
+    af = FFMPEG_FILTER or NOISE_FILTERS.get(NOISE_LEVEL, NOISE_FILTERS["off"])
+    cmd = ["ffmpeg", "-y", "-i", src, "-vn", "-map", "0:a:0", "-ac", "1", "-ar", "16000"]
+    if af:
+        cmd += ["-af", af]
+    cmd += ["-c:a", "pcm_s16le", dst]
+    r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError("ffmpeg failed: " + r.stderr[-500:])
 
@@ -446,6 +507,72 @@ def _split_turns_by_text(words: list[dict], llm: OpenAICompatLLM, chunk: int = 1
     return roles
 
 
+def _decode(asr, audio):
+    """faster-whisper call with our decoding defaults, tolerant of older versions."""
+    opts = dict(
+        language=LANGUAGE,
+        task="transcribe",
+        initial_prompt=WHISPER_PROMPT,
+        word_timestamps=True,
+        vad_filter=True,
+        vad_parameters={
+            "threshold": VAD_THRESHOLD,
+            "min_silence_duration_ms": VAD_MIN_SILENCE_MS,
+            "speech_pad_ms": VAD_SPEECH_PAD_MS,
+        },
+        condition_on_previous_text=CONDITION_ON_PREVIOUS_TEXT,
+        beam_size=BEAM_SIZE,
+        temperature=TEMPERATURES,
+        compression_ratio_threshold=COMPRESSION_RATIO_THRESHOLD,
+        log_prob_threshold=LOG_PROB_THRESHOLD,
+        no_speech_threshold=NO_SPEECH_THRESHOLD,
+        prompt_reset_on_temperature=0.5,
+    )
+    if HOTWORDS:
+        opts["hotwords"] = HOTWORDS
+    try:  # old faster-whisper releases do not accept every option above
+        accepted = inspect.signature(asr.transcribe).parameters
+        opts = {k: v for k, v in opts.items() if k in accepted}
+    except (TypeError, ValueError):
+        pass
+    return asr.transcribe(audio, **opts)
+
+
+def _segments_to_words(raw_segs) -> list[dict]:
+    """Flatten Whisper segments to words, dropping invented text on silence."""
+    words: list[dict] = []
+    dropped = 0
+    for s in raw_segs:
+        text = (s.text or "").strip()
+        if not text:
+            continue
+        no_speech = float(getattr(s, "no_speech_prob", 0.0) or 0.0)
+        logprob = float(getattr(s, "avg_logprob", 0.0) or 0.0)
+        # openai-whisper's rule: confidently "no speech" + low confidence means the
+        # text was invented from noise ("ترجمة نانسي قنقر" and friends).
+        if no_speech > NO_SPEECH_THRESHOLD and logprob < LOG_PROB_THRESHOLD:
+            dropped += 1
+            continue
+        if _is_hallucination(text):
+            dropped += 1
+            continue
+        seg_words = s.words or []
+        if not seg_words:
+            # word timestamps can fail on short or overlapped windows; do not lose the text
+            words.append({"start": float(s.start), "end": float(s.end), "text": text, "prob": None})
+            continue
+        for w in seg_words:
+            words.append({
+                "start": float(w.start),
+                "end": float(w.end),
+                "text": w.word,
+                "prob": getattr(w, "probability", None),
+            })
+    if dropped:
+        log.warning("تم حذف مقاطع صامتة/هلوسة من ناتج Whisper (count=%d)", dropped)
+    return words
+
+
 def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
     """Run ffmpeg preprocessing + Whisper + Pyannote + medical dict -> mica_schemas.Transcript."""
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -457,31 +584,19 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
 
     duration_s = round(len(audio) / sr, 2) if sr else None
     asr = _get_asr()
-    raw_segs, _ = asr.transcribe(
-        audio,
-        language=LANGUAGE,
-        task="transcribe",
-        initial_prompt=WHISPER_PROMPT,
-        word_timestamps=True,
-        vad_filter=True,
-        vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 200},
-        condition_on_previous_text=False,
-        beam_size=BEAM_SIZE,
-        temperature=[0.0, 0.2, 0.4],
-        compression_ratio_threshold=2.0,
-        log_prob_threshold=-1.0,
-        no_speech_threshold=0.6,
+    raw_segs, info = _decode(asr, audio)
+    log.info(
+        "whisper: model=%s device=%s lang=%s p=%.2f audio=%.1fs after_vad=%.1fs",
+        WHISPER_MODEL, _device(), getattr(info, "language", LANGUAGE),
+        float(getattr(info, "language_probability", 0.0) or 0.0),
+        duration_s or 0.0, float(getattr(info, "duration_after_vad", 0.0) or 0.0),
     )
-    words = [
-        {
-            "start": float(w.start),
-            "end": float(w.end),
-            "text": w.word,
-            "prob": getattr(w, "probability", None),
-        }
-        for s in raw_segs
-        for w in (s.words or [])
-    ]
+    if getattr(info, "language", LANGUAGE) != LANGUAGE:
+        log.warning(
+            "Whisper detected language=%s (expected %s); the audio may be noisy or very quiet",
+            getattr(info, "language", "?"), LANGUAGE,
+        )
+    words = _segments_to_words(raw_segs)
     if not words:
         return Transcript(case_id=case_id, duration_s=duration_s, segments=[], role_method=None)
 
