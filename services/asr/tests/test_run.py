@@ -124,3 +124,68 @@ def test_deduplicate_segments_keeps_normal_non_repeating_segments(caplog):
     assert dropped == 0
     assert kept == segs
     assert "تم حذف مقاطع مكررة" not in caplog.text
+
+
+def test_segments_to_words_keeps_text_when_word_timestamps_are_missing():
+    """A segment without `words` must not lose its sentence (happens on overlapped speech)."""
+    import types
+
+    import src.pipeline as pipeline_mod
+
+    seg = types.SimpleNamespace(start=1.0, end=2.5, text="وجع في الرقبة",
+                                words=[], no_speech_prob=0.1, avg_logprob=-0.3)
+    words = pipeline_mod._segments_to_words([seg])
+
+    assert len(words) == 1
+    assert words[0]["text"] == "وجع في الرقبة"
+    assert words[0]["start"] == 1.0 and words[0]["end"] == 2.5
+    assert words[0]["prob"] is None
+
+
+def test_segments_to_words_flattens_words_and_keeps_probability():
+    import types
+
+    import src.pipeline as pipeline_mod
+
+    word = types.SimpleNamespace(start=0.5, end=0.9, word=" الركبة", probability=0.82)
+    seg = types.SimpleNamespace(start=0.0, end=1.0, text="الركبة", words=[word],
+                                no_speech_prob=0.2, avg_logprob=-0.4)
+
+    words = pipeline_mod._segments_to_words([seg])
+
+    assert words == [{"start": 0.5, "end": 0.9, "text": " الركبة", "prob": 0.82}]
+
+
+def test_segments_to_words_drops_whisper_silence_hallucinations(caplog):
+    import logging
+    import types
+
+    import src.pipeline as pipeline_mod
+
+    halluc = types.SimpleNamespace(start=1.0, end=2.0, text="ترجمة نانسي قنقر",
+                                   words=[], no_speech_prob=0.9, avg_logprob=-1.4)
+    invented = types.SimpleNamespace(start=2.0, end=3.0, text="لا ما فيش كده",
+                                     words=[], no_speech_prob=0.9, avg_logprob=-1.4)
+
+    with caplog.at_level(logging.WARNING, logger="asr"):
+        kept = pipeline_mod._segments_to_words([halluc, invented])
+
+    assert kept == []
+    assert "تم حذف مقاطع صامتة/هلوسة" in caplog.text
+
+
+def test_apply_dictionary_fixes_thyroid_terms_and_latin_typos():
+    import src.pipeline as pipeline_mod
+
+    out = pipeline_mod._apply_dictionary("عملنا Cyroid Antibody وعندها هايبوثيرويديزم و hypocyroidism و فري تي فور")
+    assert "Thyroid Antibody" in out
+    assert "hypothyroidism" in out
+    assert "hypocyroidism" not in out
+    assert "Free T4" in out
+
+
+def test_safe_text_allows_short_segment_fix_and_blocks_rewrites():
+    import src.pipeline as pipeline_mod
+
+    assert pipeline_mod._safe_text("بشكل متفرق", "بشكل ملحوظ") == "بشكل ملحوظ"
+    assert pipeline_mod._safe_text("كلام قصير", "جملة مختلفة تماما ومزود عليها كلام كتير") == "كلام قصير"
