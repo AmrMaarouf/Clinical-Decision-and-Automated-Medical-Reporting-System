@@ -653,8 +653,8 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
     for w in words:
         w_role = w.get("role", "unknown")
         prob = w.get("prob")
-        same_turn = (cur["role"] == w_role) if by_meaning else (cur["speaker"] == w["speaker"] and cur["role"] == w_role)
-        if cur and same_turn and (w["start"] - cur["end"]) < 2.0:
+        same_turn = bool(cur) and ((cur["role"] == w_role) if by_meaning else (cur["speaker"] == w["speaker"] and cur["role"] == w_role))
+        if same_turn and (w["start"] - cur["end"]) < 2.0:
             cur["end"] = w["end"]
             cur["text"] += w["text"]
             if prob is not None:
