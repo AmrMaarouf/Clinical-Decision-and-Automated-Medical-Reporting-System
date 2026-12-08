@@ -94,10 +94,10 @@ docker compose run --rm xray-cpu python -m pytest -q
 - When `LLM_BASE_URL` points to an external provider, consultation transcripts leave the local machine; only synthetic or de-identified data should be sent to external endpoints, and real patient data must never be committed to the repository.
 
 ---
-
 ## Team Members
 1. Amr Abdelfatah Mahmoud Abdelmonem (Leader)
-2. Donya Mahmoud Elshahawy
-3. Hager Mohamed Hussien
-4. Seif Tamer Hassan
-5. Mohamed Abdelhalim Hassan Mohamed
+2. Mohamed Abdelhalim Hassan Mohamed
+3. Donya Mahmoud Elshahawy
+4. Hager Mohamed Hussien
+5. Seif Tamer Hassan
+6. Mohamed Ayman
