@@ -189,3 +189,78 @@ def test_safe_text_allows_short_segment_fix_and_blocks_rewrites():
 
     assert pipeline_mod._safe_text("بشكل متفرق", "بشكل ملحوظ") == "بشكل ملحوظ"
     assert pipeline_mod._safe_text("كلام قصير", "جملة مختلفة تماما ومزود عليها كلام كتير") == "كلام قصير"
+
+
+def test_gemini_backend_transcribe_mocked(monkeypatch, tmp_path):
+    import types
+    import src.pipeline as pipeline_mod
+
+    class _FakeAudio:
+        ndim = 1
+        def __len__(self):
+            return 160000
+
+    monkeypatch.setenv("ASR_BACKEND", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+
+    wav_file = tmp_path / "visit.wav"
+    wav_file.write_bytes(b"RIFF0000WAVEfmt ")
+
+    def fake_preprocess(src, dst):
+        Path(dst).write_bytes(b"RIFF0000WAVEfmt ")
+
+    monkeypatch.setattr(pipeline_mod, "_preprocess_audio", fake_preprocess)
+    monkeypatch.setattr(pipeline_mod.sf, "read", lambda p, dtype="float32": (_FakeAudio(), 16000))
+
+    gemini_payload = {
+        "candidates": [{
+            "content": {
+                "parts": [{
+                    "text": json.dumps({
+                        "segments": [
+                            {"start": 0.0, "end": 2.5, "speaker": "SPEAKER_00", "role": "Doctor", "text": "بتاخد أي أدوية؟", "confidence": 0.94},
+                            {"start": 2.6, "end": 5.2, "speaker": "SPEAKER_01", "role": "patient", "text": "باخد كونكور 5 وعملت سي بي سي", "confidence": 0.91},
+                            {"start": 5.3, "end": 6.0, "speaker": "SPEAKER_01", "role": "patient", "text": "ترجمة نانسي قنقر", "confidence": 0.5},
+                        ]
+                    }, ensure_ascii=False)
+                }]
+            }
+        }]
+    }
+
+    monkeypatch.setattr(
+        pipeline_mod.httpx,
+        "post",
+        lambda *args, **kwargs: types.SimpleNamespace(status_code=200, json=lambda: gemini_payload, text=""),
+    )
+
+    tr = pipeline_mod.transcribe_audio_file(wav_file, case_id="c_gem_01")
+    assert tr.case_id == "c_gem_01"
+    assert tr.role_method == "gemini+audio"
+    assert len(tr.segments) == 2
+    assert tr.segments[0].role == "doctor"
+    assert "Concor" in tr.segments[1].text
+    assert "CBC" in tr.segments[1].text
+    assert pipeline_mod.models_ready() is True
+
+
+def test_gemini_backend_requires_api_key(monkeypatch, tmp_path):
+    import pytest
+    import src.pipeline as pipeline_mod
+
+    class _FakeAudio:
+        ndim = 1
+        def __len__(self):
+            return 16000
+
+    monkeypatch.setenv("ASR_BACKEND", "gemini")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    wav_file = tmp_path / "visit.wav"
+    wav_file.write_bytes(b"RIFF")
+    monkeypatch.setattr(pipeline_mod, "_preprocess_audio", lambda s, d: Path(d).write_bytes(b"RIFF"))
+    monkeypatch.setattr(pipeline_mod.sf, "read", lambda p, dtype="float32": (_FakeAudio(), 16000))
+
+    assert pipeline_mod.models_ready() is False
+    with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
+        pipeline_mod.transcribe_audio_file(wav_file, case_id="c_gem_err")
