@@ -352,8 +352,25 @@ def process_case(
     user: CurrentUser = Depends(require_doctor),
 ):
     task_id = "t" + uuid.uuid4().hex[:8]
+    warning: str | None = None
     with SessionLocal() as db:
         _owned_case_or_404(db, case_id, user)
+        report_artifact = db.get(Artifact, (case_id, "report"))
+        if report_artifact is not None:
+            report_status = (report_artifact.data or {}).get("status")
+            if report_status == "signed":
+                raise HTTPException(status_code=409, detail="signed report cannot be reprocessed")
+            has_edits = (
+                report_status == "reviewed"
+                or db.execute(
+                    select(AuditLog.id)
+                    .where(AuditLog.case_id == case_id, AuditLog.action == "edit_report")
+                    .limit(1)
+                ).first() is not None
+            )
+            if has_edits:
+                warning = "reprocessing overwrites existing report edits/review"
+                log.warning("case %s reprocessed despite existing report edits/review (user=%s)", case_id, user.username)
         # start clean if the case is processed again
         db.execute(delete(Artifact).where(Artifact.case_id == case_id))
         db.add(Task(
@@ -363,14 +380,18 @@ def process_case(
             stages={stage: "pending" for stage in STAGES},
             errors={},
         ))
-        audit(db, "process_case", user=user, case_id=case_id, detail=f"task {task_id}")
+        detail = f"task {task_id}" + (f" ({warning})" if warning else "")
+        audit(db, "process_case", user=user, case_id=case_id, detail=detail)
         db.commit()
     if os.getenv("USE_CELERY", "0") == "1":
         from .worker import run_pipeline_task
         run_pipeline_task.delay(task_id)
     else:
         background_tasks.add_task(run_pipeline, task_id)
-    return {"task_id": task_id}
+    resp: dict[str, Any] = {"task_id": task_id}
+    if warning:
+        resp["warning"] = warning
+    return resp
 
 
 @app.get("/tasks/{task_id}")
