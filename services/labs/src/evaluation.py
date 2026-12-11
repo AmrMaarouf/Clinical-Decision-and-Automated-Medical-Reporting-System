@@ -21,7 +21,7 @@ import pandas as pd
 import pytesseract
 from pytesseract import Output
 
-from .config import OCR_LANGUAGES, TEST_DIR, TRAIN_DIR
+from .config import OCR_LANGUAGES, OCR_PSM, OCR_VARIANT, TEST_DIR, TRAIN_DIR
 from .ocr_pipeline import _data_to_words
 from .preprocessing import get_images, preprocess_image
 
@@ -341,6 +341,55 @@ def main():
     settings_row_df = compare_settings(gt, matcher="row")
     print(settings_row_df)
     print("\nBest setting for the final pipeline:\n", settings_row_df.iloc[0])
+
+    # --- optional experiment tracking (no-op unless MLFLOW_TRACKING_URI is set) ---
+    from .tracking import track_run
+
+    with track_run("mica-labs", run_name=f"ocr-eval-{OCR_VARIANT}-psm{OCR_PSM}") as tracker:
+        if tracker.active:
+            params = {
+                "ocr_languages": OCR_LANGUAGES,
+                "ocr_psm": OCR_PSM,
+                "ocr_variant": OCR_VARIANT,
+                "oem": 3,
+                "grid_psms": "4,6,11",
+                "grid_variants": "gray,enhanced,binary",
+                "baseline_psm": 6,
+                "baseline_variant": "enhanced",
+                "baseline_matcher": "global",
+                "row_matcher": "row",
+                "ground_truth": str(GT_PATH),
+                "images": int(gt["image_name"].nunique()),
+                "values": len(gt),
+            }
+            try:
+                params["tesseract_version"] = str(pytesseract.get_tesseract_version())
+            except Exception:
+                pass
+            tracker.log_params(params)
+
+            for prefix, stats in (("baseline_global", baseline_stats), ("row", row_stats)):
+                tracker.log_metrics({
+                    f"{prefix}_values": stats.get("values"),
+                    f"{prefix}_found_pct": stats.get("found_%"),
+                    f"{prefix}_exact_pct": stats.get("exact_%"),
+                    f"{prefix}_mean_CER": stats.get("mean_CER"),
+                    f"{prefix}_avg_words": stats.get("avg_words"),
+                    f"{prefix}_avg_conf": stats.get("avg_conf"),
+                })
+
+            best = settings_row_df.iloc[0]
+            tracker.log_params({"best_row_psm": best["psm"], "best_row_variant": best["variant"]})
+            tracker.log_metrics({
+                "best_row_mean_CER": best["mean_CER"],
+                "best_row_exact_pct": best["exact_%"],
+                "best_row_found_pct": best["found_%"],
+                "best_row_avg_conf": best["avg_conf"],
+            })
+
+            tracker.log_table(baseline_df, "baseline_global_values.csv")
+            tracker.log_table(row_df, "row_values.csv")
+            tracker.log_table(settings_row_df, "grid_row.csv")
 
 
 if __name__ == "__main__":

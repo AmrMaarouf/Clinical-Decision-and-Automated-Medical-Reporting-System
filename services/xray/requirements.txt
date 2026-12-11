@@ -13,3 +13,4 @@ pydicom
 pandas
 matplotlib
 python-docx
+mlflow-skinny

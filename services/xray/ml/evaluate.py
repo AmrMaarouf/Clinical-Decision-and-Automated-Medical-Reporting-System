@@ -22,6 +22,98 @@ def _md_table(df):
     return "\n".join(rows)
 
 
+def _gradcam_artifact(run: Path, test_df, model, device: str) -> Path | None:
+    """One Grad-CAM for the first test image. Best-effort; never touches metrics or thresholds."""
+    try:
+        import torch
+        from PIL import Image
+        from pytorch_grad_cam import GradCAM
+        from pytorch_grad_cam.utils.image import show_cam_on_image
+        from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
+
+        class CamWrap(torch.nn.Module):                  # Grad-CAM wants (N, 1) outputs
+            def __init__(self, m):
+                super().__init__(); self.m = m
+            def forward(self, x):
+                return self.m(x).unsqueeze(1)
+
+        x = C.preprocess(C.load_gray(test_df["path"].iloc[0]))
+        with GradCAM(model=CamWrap(model).eval(),
+                     target_layers=[model.backbone.features.denseblock4]) as cam:
+            heat = cam(input_tensor=torch.from_numpy(x)[None].to(device),
+                       targets=[ClassifierOutputTarget(0)])[0]
+        base = np.clip((x[0] + 1024) / 2048, 0, 1)
+        overlay = show_cam_on_image(np.stack([base] * 3, -1).astype(np.float32), heat, use_rgb=True)
+        out = run / "gradcam_test.png"
+        Image.fromarray(overlay).save(out)
+        return out
+    except Exception as exc:
+        print(f"  [warn] Grad-CAM artifact skipped: {type(exc).__name__}: {exc}")
+        return None
+
+
+def _track_eval(run: Path, va, te, model, device: str, a, base: dict, ft: dict, band: dict,
+                ece_tab: dict, A: float, B: float, thr_cal: float) -> None:
+    """Log one MLflow run for this evaluation (no-op when tracking is not configured)."""
+    from ml import tracking as T
+
+    with T.track_run("mica-xray", run_name=f"xray-eval-{a.version}") as tracker:
+        if not tracker.active:
+            return
+
+        params = {
+            "model": C.WEIGHTS,
+            "model_name": "xrv-densenet121-finetuned-kaggle",
+            "cal_mode": a.cal_mode,
+            "sens_target": a.sens_target,
+            "margin_logit": a.margin,
+            "model_version": a.version,
+            "bootstrap_samples": a.boot,
+            "seed": C.SEED,
+            "n_val": len(va),
+            "n_test": len(te),
+        }
+        info_path = run / "run_info.json"
+        if info_path.exists():
+            try:
+                info = json.loads(info_path.read_text())
+                for key, value in (info.get("args") or {}).items():
+                    params[f"train_{key}"] = value
+                for key in ("weights", "n_train", "pos_weight"):
+                    if key in info:
+                        params[f"train_{key}"] = info[key]
+            except Exception as exc:
+                print(f"  [warn] could not read run_info.json for tracking: {exc}")
+
+        metrics = {}
+        for prefix, values in (("baseline", base), ("fine_tuned", ft)):
+            for key, value in values.items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    metrics[f"{prefix}_{key}"] = value
+        for mode, values in ece_tab.items():
+            for split, value in values.items():
+                metrics[f"ece_{mode}_{split}"] = value
+        metrics["calibration_a"] = A
+        metrics["calibration_b"] = B
+        metrics["threshold_cal"] = thr_cal
+        for key, value in band.items():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                metrics[f"band_{key}"] = value
+
+        tracker.log_params(params)
+        tracker.log_metrics(metrics)
+
+        for name in ("calibration.json", "metrics_final.json", "results.md",
+                     "test_predictions.csv", "band_val.csv", "band_test.csv",
+                     "reliability_test.png", "train_log.json", "run_info.json"):
+            tracker.log_artifact(run / name)
+        tracker.log_artifact(run / "ckpt_stage2.pt")     # the model itself
+
+        gradcam = _gradcam_artifact(run, te, model, device)
+        if gradcam is not None:
+            tracker.log_artifact(gradcam)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="runs/xray_v1"); ap.add_argument("--data", default="data"); ap.add_argument("--root")
@@ -121,6 +213,8 @@ False alarms (FP): {band['fp_without_band']} -> {band['fp_with_band']} (+{band['
 """, encoding="utf-8")
     print((run / "results.md").read_text(encoding="utf-8"))
     print(f"\nwrote calibration.json (-> copy to /models/xray/), metrics_final.json, results.md, test_predictions.csv, reliability_test.png in {run}")
+
+    _track_eval(run, va, te, model, dev, a, base, ft, band, ece_tab, A, B, thr_cal)
 
 
 if __name__ == "__main__":

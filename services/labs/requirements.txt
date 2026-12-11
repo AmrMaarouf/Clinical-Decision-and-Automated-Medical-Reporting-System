@@ -5,8 +5,11 @@ httpx==0.28.1
 numpy==2.2.6
 opencv-python-headless==5.0.0.93
 pillow==12.2.0
+pandas
+matplotlib
 python-multipart
 pytest
 pytesseract
 pymupdf
 rapidfuzz
+mlflow-skinny

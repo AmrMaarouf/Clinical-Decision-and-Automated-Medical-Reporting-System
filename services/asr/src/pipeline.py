@@ -1,6 +1,7 @@
 """Core ASR + Diarization + Arabic medical dictionary pipeline for MICA ASR service."""
 import difflib
 import gc
+import hashlib
 import inspect
 import json
 import logging
@@ -252,6 +253,12 @@ def model_info() -> dict:
         "model_loaded": _asr_model is not None,
         "diarization_loaded": _diar_pipe is not None,
     }
+
+
+def _prompt_version() -> str:
+    """Stable fingerprint of the initial prompt (there is no separate version constant)."""
+    digest = hashlib.sha256(WHISPER_PROMPT.encode("utf-8")).hexdigest()[:12]
+    return f"{'override' if os.getenv('ASR_INITIAL_PROMPT') else 'builtin'}-{digest}"
 
 
 def _get_asr():
@@ -582,6 +589,49 @@ def _segments_to_words(raw_segs) -> list[dict]:
     return words
 
 
+def _track_transcription(case_id: str, duration_s, info, words: list[dict], segments) -> None:
+    """Log the ASR configuration and the numbers this run actually computed.
+
+    There is no training/eval split here, so only runtime values are logged.
+    Transcript text is deliberately never sent to the tracking server.
+    """
+    from .tracking import track_run
+
+    confs = [s.confidence for s in segments if s.confidence is not None]
+    metrics = {"segments": len(segments), "words": len(words)}
+    if duration_s is not None:
+        metrics["audio_duration_s"] = duration_s
+    lang_p = getattr(info, "language_probability", None)
+    if lang_p is not None:
+        metrics["language_probability"] = float(lang_p)
+    vad_s = getattr(info, "duration_after_vad", None)
+    if vad_s is not None:
+        metrics["speech_duration_s"] = float(vad_s)
+    if confs:
+        metrics["mean_confidence"] = float(sum(confs) / len(confs))
+        metrics["min_confidence"] = float(min(confs))
+
+    params = {
+        "model_size": WHISPER_MODEL,
+        "device": _device(),
+        "compute_type": _compute_type(),
+        "language": LANGUAGE,
+        "beam_size": BEAM_SIZE,
+        "prompt_version": _prompt_version(),
+        "noise_filter": FFMPEG_FILTER or NOISE_LEVEL,
+        "vad_min_silence_ms": VAD_MIN_SILENCE_MS,
+        "vad_speech_pad_ms": VAD_SPEECH_PAD_MS,
+        "temperatures": os.getenv("ASR_TEMPERATURES", "0.0,0.2"),
+        "diarization": _diar_pipe is not None,
+    }
+
+    with track_run("mica-asr", run_name="asr-transcribe") as tracker:
+        if tracker.active:
+            tracker.log_params(params)
+            tracker.log_metrics(metrics)
+            tracker.log_dict({"params": params, "metrics": metrics}, "asr_run.json")
+
+
 def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
     """Run ffmpeg preprocessing + Whisper + Pyannote + medical dict -> mica_schemas.Transcript."""
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -704,6 +754,8 @@ def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+
+    _track_transcription(case_id, duration_s, info, words, segments)
 
     return Transcript(
         case_id=case_id,
