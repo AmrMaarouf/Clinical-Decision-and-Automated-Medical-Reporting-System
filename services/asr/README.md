@@ -30,6 +30,19 @@ Segments Whisper itself marks as `no_speech_prob > 0.6` with `avg_logprob < -1.0
 
 Recording quality dominates everything above: a close microphone (or a phone held near the speaker) without room echo is worth more than any parameter here.
 
+## Running with Google AI Studio (free Gemini API, no GPU needed)
+
+To use Google AI Studio's free Gemini API instead of local Whisper + Pyannote (useful on CPU machines or to improve Egyptian dialect + English medical term accuracy without fine-tuning), set in `.env` (synthetic / de-identified audio only):
+
+```env
+ASR_FAKE=0
+ASR_BACKEND=gemini
+GEMINI_API_KEY=<your-google-ai-studio-key>
+GEMINI_ASR_MODEL=gemini-3.5-flash-lite
+```
+
+All outputs still pass through the Egyptian medical dictionary (`MEDICAL_DICT` + `DRUG_DICT`), segment deduplication, and `mica_schemas.Transcript` validation. `python scripts/prewarm.py` skips downloading local weights when `ASR_BACKEND=gemini`.
+
 ## Running on CPU (no NVIDIA GPU)
 
 Use the `cpu` profile, which shares the `hf_models` volume (so weights download once) and defaults `ASR_MODEL_SIZE=small` and `ASR_COMPUTE_TYPE=int8`:

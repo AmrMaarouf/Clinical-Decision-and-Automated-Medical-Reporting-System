@@ -1,4 +1,5 @@
 """Core ASR + Diarization + Arabic medical dictionary pipeline for MICA ASR service."""
+import base64
 import difflib
 import gc
 import hashlib
@@ -9,9 +10,11 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Optional
 
+import httpx
 import soundfile as sf
 import torch
 from mica_schemas import Segment, Transcript
@@ -151,7 +154,7 @@ DRUG_DICT = {
     "ديفلوكان": "Diflucan", "فلوكونازول": "fluconazole", "كانستين": "Canesten",
     "زوفيراكس": "Zovirax", "اسيكلوفير": "acyclovir", "تاميفلو": "Tamiflu",
     "كونترولوك": "Controloc", "انتينال": "Antinal", "بوسكوبان": "Buscopan",
-    "اوميبرازول": "omeprazole", "ايزوميبرازول": "esomeprazole",
+    "اوميبرازول": "omeprazole", "إيميبرازول": "omeprazole", "اوبيميزول": "omeprazole", "امومابيزول": "omeprazole", "ايزوميبرازول": "esomeprazole",
     "بانتوبرازول": "pantoprazole", "جافيسكون": "Gaviscon", "موتيليوم": "Motilium",
     "دوسباتالين": "Duspatalin", "دوفالاك": "Duphalac", "لاكتولوز": "lactulose",
     "اوتريفين": "Otrivin", "بريكانيل": "Bricanyl", "سيريتايد": "Seretide",
@@ -225,7 +228,21 @@ _asr_model = None
 _diar_pipe = None
 
 
+def _backend() -> str:
+    return (os.getenv("ASR_BACKEND") or "whisper").strip().lower()
+
+
+def _gemini_model() -> str:
+    return (os.getenv("GEMINI_ASR_MODEL") or "gemini-3.5-flash-lite").strip()
+
+
+def _gemini_api_key() -> str:
+    return (os.getenv("GEMINI_API_KEY") or "").strip()
+
+
 def models_ready() -> bool:
+    if _backend() == "gemini":
+        return bool(_gemini_api_key())
     if _asr_model is None:
         return False
     if os.getenv("HF_TOKEN") and _diar_pipe is None:
@@ -243,7 +260,20 @@ def _compute_type() -> str:
 
 def model_info() -> dict:
     """What the service is *actually* running (visible from /health, e.g. through a tunnel)."""
+    if _backend() == "gemini":
+        return {
+            "backend": "gemini",
+            "model": _gemini_model(),
+            "device": "api",
+            "compute_type": "remote",
+            "language": LANGUAGE,
+            "beam_size": None,
+            "noise_filter": FFMPEG_FILTER or NOISE_LEVEL,
+            "model_loaded": bool(_gemini_api_key()),
+            "diarization_loaded": bool(_gemini_api_key()),
+        }
     return {
+        "backend": "whisper",
         "model": WHISPER_MODEL,
         "device": _device(),
         "compute_type": _compute_type(),
@@ -427,7 +457,24 @@ def make_llm() -> Optional[OpenAICompatLLM]:
 def _parse_json(s: str):
     s = re.sub(r"^```(?:json)?|```$", "", s.strip(), flags=re.M).strip()
     i = min([x for x in (s.find("["), s.find("{")) if x >= 0], default=0)
-    return json.loads(s[i:])
+    body = s[i:]
+    try:
+        return json.loads(body)
+    except json.JSONDecodeError:
+        cleaned = re.sub(r'\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})', r'\\\\', body)
+        try:
+            return json.loads(cleaned, strict=False)
+        except json.JSONDecodeError:
+            # Recover valid segment objects if output was truncated mid-stream
+            objs = []
+            for m in re.finditer(r'\{[^{}]*"text"\s*:\s*"(?:\\.|[^"\\])*"[^{}]*\}', cleaned):
+                try:
+                    objs.append(json.loads(m.group(0), strict=False))
+                except json.JSONDecodeError:
+                    pass
+            if objs:
+                return {"segments": objs}
+            raise
 
 
 def _normalize_role(label: Optional[str]) -> str:
@@ -632,16 +679,234 @@ def _track_transcription(case_id: str, duration_s, info, words: list[dict], segm
             tracker.log_dict({"params": params, "metrics": metrics}, "asr_run.json")
 
 
+GEMINI_ASR_PROMPT = """Transcribe and diarize this Egyptian Arabic medical consultation between a doctor and a patient.
+
+Return ONLY valid JSON with this exact structure:
+{
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 3.5,
+      "speaker": "SPEAKER_00",
+      "role": "doctor",
+      "text": "...",
+      "confidence": 0.95
+    }
+  ]
+}
+
+STRICT RULES:
+1. Keep the speech in Egyptian Arabic exactly as spoken. Do NOT translate Arabic into English.
+2. Write English medical terms, drug names, and lab test names in English letters (e.g. CBC, MRI, HbA1c, ECG, ultrasound, reflux, Panadol, Concor, Brufen, omeprazole, Augmentin, metformin, diabetes, hypertension).
+3. NEVER drop, add, or flip negation words (لا، مفيش، مش، معنديش، عمري ما).
+4. Set "role" to "doctor", "patient", or "unknown" (lowercase). Use "SPEAKER_00" for the doctor and "SPEAKER_01" for the patient consistently (do NOT blindly alternate if the same person speaks twice).
+5. Provide monotonic timestamps in seconds ("start" >= 0, "end" >= "start") and "confidence" between 0 and 1.
+6. Do NOT invent speech during silence. If there is no speech, return {"segments": []}.
+7. NEVER merge two speakers into one segment! Even if there is NO pause between a doctor's question and the patient's answer (or a patient's answer and the doctor's next question), ALWAYS split them into separate segments with the right role.
+   - Doctor ("doctor"): asks clinical/history questions ("بتاخد أدوية؟", "بيزيد إمتى؟", "وبيروح بإيه؟", "بتشتغل إيه؟"), orders tests, states diagnoses or treatment plans ("هكشف عليك", "هنعمل منظار").
+   - Patient ("patient"): describes symptoms, answers questions ("من شهرين", "لما باخد...", "تلات مرات في الأسبوع", "محاسب...").
+8. Egyptian medical spelling by context: write "ألم" / "الألم" when meaning pain (NEVER "قلم" unless literally a pen), "مناخيري" (not "منخيلي"), "قيء" (not "كيء"), "غثيان" (not "غساين"), "مضاد حيوي" (not "مضاد حوي"), and "سنين" (not "سنيان")."""
+
+GEMINI_REFINE_PROMPT = """You are reviewing a diarized Egyptian Arabic doctor-patient ASR transcript.
+Your ONLY jobs are:
+1. If any segment accidentally merged the Doctor and Patient in the same text (for example a doctor's question + the patient's answer, or a patient's answer + the doctor's next question), SPLIT it into separate segments in chronological order with exact text from the original segment.
+2. Fix any wrong "role" ("doctor" vs "patient") based on clinical meaning:
+   - Clinical questions, examinations, diagnoses, test orders, and treatment plans ("هكشف عليك", "هنعمل منظار", "تبطل...", "بتاخد أدوية؟") MUST be "doctor" (SPEAKER_00).
+   - Symptom descriptions and answers to questions ("عندي حرقان", "تلات مرات في الأسبوع", "محاسب وبقعد ساعات طويلة") MUST be "patient" (SPEAKER_01).
+3. Fix obvious phonetic typos in Arabic medical words by context ("قلم" meaning pain -> "ألم", "منخيلي" -> "مناخيري", "كيء" -> "قيء") and garbled Latin drug/medical names ("A/M/V/Zool M/N/M" -> "omeprazole") ONLY when unmistakable from context.
+STRICT: Do NOT translate Arabic to English. Do NOT remove or flip negation words (لا، مفيش، مش). Keep the exact wording.
+Return ONLY valid JSON: {"segments": [{"start": float, "end": float, "speaker": str, "role": "doctor"|"patient"|"unknown", "text": str, "confidence": float}]}."""
+
+
+def _encode_audio_for_gemini(wav_path: str) -> tuple[bytes, str]:
+    """Use WAV directly when <= 15 MB, otherwise transcode to compact MP3 for inline upload."""
+    wav_bytes = Path(wav_path).read_bytes()
+    if len(wav_bytes) <= 15 * 1024 * 1024:
+        return wav_bytes, "audio/wav"
+    mp3_path = str(Path(wav_path).with_suffix(".mp3"))
+    cmd = ["ffmpeg", "-y", "-i", wav_path, "-ac", "1", "-ar", "16000", "-b:a", "64k", mp3_path]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("ffmpeg mp3 fallback failed: " + r.stderr[-400:])
+    return Path(mp3_path).read_bytes(), "audio/mp3"
+
+
+def _post_gemini_json(url: str, api_key: str, payload: dict, timeout_s: float) -> dict:
+    resp = None
+    for attempt in range(4):
+        resp = httpx.post(
+            url,
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+            json=payload,
+            timeout=timeout_s,
+        )
+        if resp.status_code not in (429, 503) or attempt == 3:
+            break
+        wait_s = 2 ** (attempt + 1)
+        log.warning("Google AI Studio returned %d; retrying in %ds...", resp.status_code, wait_s)
+        time.sleep(wait_s)
+    if resp.status_code != 200:
+        raise RuntimeError(f"Google AI Studio API error {resp.status_code}: {resp.text[:400]}")
+    body = resp.json()
+    candidates = body.get("candidates") or []
+    if not candidates:
+        raise RuntimeError(f"Google AI Studio returned no candidates: {str(body)[:300]}")
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    raw_text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+    return _parse_json(raw_text)
+
+
+_SEG_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "segments": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "start": {"type": "NUMBER"},
+                    "end": {"type": "NUMBER"},
+                    "speaker": {"type": "STRING"},
+                    "role": {"type": "STRING", "enum": ["doctor", "patient", "unknown"]},
+                    "text": {"type": "STRING"},
+                    "confidence": {"type": "NUMBER"},
+                },
+                "required": ["start", "end", "speaker", "role", "text"],
+            },
+        }
+    },
+    "required": ["segments"],
+}
+
+
+def _clean_gemini_segments(raw_segs: list, duration_s: Optional[float]) -> list[dict]:
+    segs: list[dict] = []
+    for item in raw_segs:
+        if not isinstance(item, dict):
+            continue
+        text = _apply_dictionary(str(item.get("text") or ""))
+        if not text or _is_hallucination(text):
+            continue
+        start = max(0.0, round(float(item.get("start") or 0.0), 2))
+        end = max(start, round(float(item.get("end") or start), 2))
+        if duration_s is not None:
+            start = min(start, duration_s)
+            end = max(start, min(end, duration_s))
+        role = _normalize_role(item.get("role"))
+        default_spk = "SPEAKER_00" if role == "doctor" else ("SPEAKER_01" if role == "patient" else "SPEAKER_00")
+        speaker = default_spk if role in ("doctor", "patient") else (str(item.get("speaker") or default_spk).strip() or default_spk)
+        raw_conf = item.get("confidence")
+        conf = min(1.0, max(0.0, round(float(raw_conf), 3))) if isinstance(raw_conf, (int, float)) else None
+        segs.append({
+            "start": start,
+            "end": end,
+            "speaker": speaker,
+            "role": role,
+            "text": text,
+            "confidence": conf,
+        })
+    return segs
+
+
+def _transcribe_with_gemini(wav_path: str, case_id: str, duration_s: Optional[float]) -> Transcript:
+    """Call Google AI Studio (Gemini) audio endpoint and validate into mica_schemas.Transcript."""
+    api_key = _gemini_api_key()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is required when ASR_BACKEND=gemini")
+
+    model = _gemini_model()
+    audio_bytes, mime_type = _encode_audio_for_gemini(wav_path)
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    payload = {
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {"text": GEMINI_ASR_PROMPT},
+                    {
+                        "inlineData": {
+                            "mimeType": mime_type,
+                            "data": base64.b64encode(audio_bytes).decode("ascii"),
+                        }
+                    },
+                ],
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.0,
+            "maxOutputTokens": 8192,
+            "responseMimeType": "application/json",
+            "responseSchema": _SEG_RESPONSE_SCHEMA,
+        },
+    }
+    timeout_s = float(os.getenv("GEMINI_ASR_TIMEOUT_S", "180"))
+    parsed = _post_gemini_json(url, api_key, payload, timeout_s)
+    raw_segs = parsed.get("segments", []) if isinstance(parsed, dict) else parsed
+    if not isinstance(raw_segs, list):
+        raise ValueError("Gemini ASR response did not contain a segments list")
+
+    segs = _clean_gemini_segments(raw_segs, duration_s)
+
+    # Pass 2: fast text-only turn split & doctor/patient role verification
+    if segs and os.getenv("GEMINI_ASR_REFINE", "1") == "1":
+        try:
+            refine_payload = {
+                "contents": [
+                    {
+                        "role": "user",
+                        "parts": [{"text": GEMINI_REFINE_PROMPT + "\n\nInput:\n" + json.dumps({"segments": segs}, ensure_ascii=False)}],
+                    }
+                ],
+                "generationConfig": {
+                    "temperature": 0.0,
+                    "maxOutputTokens": 8192,
+                    "responseMimeType": "application/json",
+                    "responseSchema": _SEG_RESPONSE_SCHEMA,
+                },
+            }
+            refined = _post_gemini_json(url, api_key, refine_payload, timeout_s)
+            ref_segs = refined.get("segments", []) if isinstance(refined, dict) else refined
+            if isinstance(ref_segs, list) and ref_segs:
+                cleaned_ref = _clean_gemini_segments(ref_segs, duration_s)
+                if cleaned_ref:
+                    segs = cleaned_ref
+        except Exception as exc:
+            log.warning("Gemini role/turn refinement skipped (%s: %s)", type(exc).__name__, exc)
+
+    segs, _ = deduplicate_segments(segs)
+    segments = [
+        Segment(
+            id=i,
+            start=s["start"],
+            end=s["end"],
+            speaker=s["speaker"],
+            role=s["role"],
+            text=s["text"],
+            confidence=s["confidence"],
+        )
+        for i, s in enumerate(segs)
+    ]
+    return Transcript(
+        case_id=case_id,
+        duration_s=duration_s,
+        segments=segments,
+        role_method="gemini+audio" if segments else None,
+    )
+
+
 def transcribe_audio_file(audio_path: Path, case_id: str) -> Transcript:
-    """Run ffmpeg preprocessing + Whisper + Pyannote + medical dict -> mica_schemas.Transcript."""
+    """Run ffmpeg preprocessing + (Gemini API or Whisper+Pyannote) + medical dict -> mica_schemas.Transcript."""
     with tempfile.TemporaryDirectory() as tmpdir:
         wav_path = str(Path(tmpdir) / "clean.wav")
         _preprocess_audio(str(audio_path), wav_path)
         audio, sr = sf.read(wav_path, dtype="float32")
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
+        duration_s = round(len(audio) / sr, 2) if sr else None
 
-    duration_s = round(len(audio) / sr, 2) if sr else None
+        if _backend() == "gemini":
+            return _transcribe_with_gemini(wav_path, case_id=case_id, duration_s=duration_s)
+
     asr = _get_asr()
     raw_segs, info = _decode(asr, audio)
     log.info(
