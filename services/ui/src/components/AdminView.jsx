@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { createUser, deleteUser, listAudit, listUsers, setUserActive } from "../api";
 import { AlertCircleIcon, CheckCircle2Icon, PlusIcon } from "./Icons";
-
 export default function AdminView({ currentUserId }) {
   const [users, setUsers] = useState([]);
   const [audit, setAudit] = useState([]);
-  const [username, setUsername] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("doctor");
   const [msg, setMsg] = useState("");
@@ -26,8 +26,14 @@ export default function AdminView({ currentUserId }) {
     setErr("");
     setMsg("");
     try {
-      await createUser({ username: username.trim(), password, role });
-      setUsername("");
+    await createUser({
+      name: name.trim(),
+      email: email.trim(),
+      password,
+      role,
+    });
+      setName("");
+      setEmail("");
       setPassword("");
       setMsg("تم إنشاء المستخدم بنجاح");
       await refresh();
@@ -37,12 +43,12 @@ export default function AdminView({ currentUserId }) {
   }
 
   async function handleToggle(u) {
-    if (u.is_active && !window.confirm(`هل أنت متأكد من تعطيل حساب "${u.username}"؟`)) return;
+    if (u.is_active && !window.confirm(`هل أنت متأكد من تعطيل حساب "${u.name}"؟`)) return;
     setErr("");
     setMsg("");
     try {
       await setUserActive(u.id, !u.is_active);
-      setMsg(u.is_active ? `تم تعطيل حساب ${u.username}` : `تم إعادة تفعيل حساب ${u.username}`);
+      setMsg(u.is_active ? `تم تعطيل حساب ${u.name}` : `تم إعادة تفعيل حساب ${u.name}`);
       await refresh();
     } catch (error) {
       setErr(error.message);
@@ -50,12 +56,12 @@ export default function AdminView({ currentUserId }) {
   }
 
   async function handlePermanentDelete(u) {
-    if (!window.confirm(`هل أنت متأكد من حذف حساب "${u.username}" نهائيًا من قاعدة البيانات؟`)) return;
+    if (!window.confirm(`هل أنت متأكد من حذف حساب "${u.name}" نهائيًا من قاعدة البيانات؟`)) return;
     setErr("");
     setMsg("");
     try {
       await deleteUser(u.id, true);
-      setMsg(`تم حذف حساب ${u.username} نهائيًا`);
+      setMsg(`تم حذف حساب ${u.name} نهائيًا`);
       await refresh();
     } catch (error) {
       setErr(error.message);
@@ -81,16 +87,26 @@ export default function AdminView({ currentUserId }) {
             <CheckCircle2Icon /> {msg}
           </div>
         )}
-        <form onSubmit={handleCreate} className="form-grid" style={{ gridTemplateColumns: "1fr 1fr 140px auto", alignItems: "end" }}>
+      <form onSubmit={handleCreate} className="form-grid"style={{gridTemplateColumns: "1fr 1fr 1fr 140px auto", alignItems: "end",}}>
           <label>
-            اسم المستخدم
+            الاسم الكامل للطبيب
             <input
-              placeholder="3-32 حرفًا"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Ahmed Mohamed"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               required
             />
-          </label>
+        </label>
+          <label>
+           البريد الإلكتروني
+          <input
+        type="email"
+        placeholder="doctor@example.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        required
+        />
+        </label>
           <label>
             كلمة المرور
             <input
@@ -123,6 +139,7 @@ export default function AdminView({ currentUserId }) {
             <thead>
               <tr>
                 <th>الاسم</th>
+                <th>البريد الإلكتروني</th>
                 <th>الدور</th>
                 <th>الحالة</th>
                 <th>تاريخ الإنشاء</th>
@@ -132,7 +149,8 @@ export default function AdminView({ currentUserId }) {
             <tbody>
               {users.map((u) => (
                 <tr key={u.id}>
-                  <td><strong>{u.username}</strong></td>
+                  <td><strong>{u.name}</strong></td>
+                  <td>{u.email || "-"}</td>
                   <td><span className="status-badge status-running">{u.role}</span></td>
                   <td>
                     <span className={`status-badge ${u.is_active ? "status-done" : "status-failed"}`}>

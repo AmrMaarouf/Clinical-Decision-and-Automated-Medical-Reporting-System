@@ -11,3 +11,7 @@ celery
 pyjwt
 pydantic-settings
 python-docx
+google-auth
+Authlib
+itsdangerous
+alembic

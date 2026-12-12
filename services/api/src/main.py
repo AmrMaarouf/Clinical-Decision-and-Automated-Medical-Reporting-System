@@ -8,8 +8,15 @@ import tempfile
 import threading
 import time
 import uuid
+import hashlib
+import secrets
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
+
+from authlib.integrations.starlette_client import OAuth
+from fastapi.responses import RedirectResponse
+from starlette.middleware.sessions import SessionMiddleware
 
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, UploadFile
@@ -18,9 +25,11 @@ from fastapi.responses import FileResponse, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from mica_schemas.report import Report, Sections
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
+from .db import PasswordResetOtp
+from .email_service import send_password_reset_otp
 
 from .auth import (
     DUMMY_HASH,
@@ -49,6 +58,22 @@ from .storage import (
 SERVICE = "api"
 log = logging.getLogger(SERVICE)
 app = FastAPI(title=f"mica-{SERVICE}")
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("JWT_SECRET"),
+    same_site="lax",
+    https_only=False,
+)
+
+oauth = OAuth()
+oauth.register(
+    name="google",
+    client_id=os.getenv("GOOGLE_CLIENT_ID"),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid email profile"},
+)
 
 _cors_origins = [
     origin.strip()
@@ -122,26 +147,30 @@ def health():
 # ------------------------------------------------------------------ login
 @app.post("/auth/login")
 def login(request: Request, form: OAuth2PasswordRequestForm = Depends()):
-    """Username + password in, a bearer token out. Wrong user and wrong password both give 401."""
+    """email + password in, a bearer token out. Wrong user and wrong password both give 401."""
     check_login_rate_limit(request.client.host if request.client else "unknown")
     with SessionLocal() as db:
-        user = db.query(User).filter(User.username == form.username).first()
-        # always run the hash check, so a missing username is not faster than a wrong password
-        password_ok = verify_password(form.password, user.password_hash if user else DUMMY_HASH)
+        email = form.username.strip().lower()
+        user = db.query(User).filter(User.email == email).first()
+        # Always run a hash check so an unknown email is not faster than a wrong password.
+        password_ok = verify_password(
+            form.password,
+            user.password_hash if user and user.password_hash else DUMMY_HASH,
+        )
         if user is None or not password_ok:
             audit(db, "login_failed", username=form.username[:32])
             db.commit()
             raise HTTPException(
                 status_code=401,
-                detail="incorrect username or password",
+                detail="incorrect email or password",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         if not user.is_active:
-            audit(db, "login_failed", username=user.username, detail="account disabled")
+            audit(db, "login_failed", username=user.name, detail="account disabled")
             db.commit()
             raise HTTPException(
                 status_code=401,
-                detail="incorrect username or password",
+                detail="incorrect email or password",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         token = create_token(user)
@@ -152,15 +181,59 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends()):
 
 @app.get("/auth/me")
 def me(user: CurrentUser = Depends(get_current_user)):
-    return {"id": user.id, "username": user.username, "role": user.role}
+    return {"id": user.id, "name": user.name, "role": user.role}
+
+@app.get("/auth/google/login")
+async def google_login(request: Request):
+    return await oauth.google.authorize_redirect(
+        request,
+        os.getenv("GOOGLE_REDIRECT_URI"),
+        prompt="select_account",
+    )
+
+
+@app.get("/auth/google/callback")
+async def google_callback(request: Request):
+    try:
+        token = await oauth.google.authorize_access_token(request)
+        profile = token["userinfo"]
+    except Exception:
+        return RedirectResponse(
+            f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_error=1"
+        )
+
+    email = (profile.get("email") or "").strip().lower()
+    google_subject = profile.get("sub")
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+
+        if user is None or not user.is_active or not google_subject:
+            return RedirectResponse(
+                f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_error=1"
+            )
+
+        if user.google_subject is None:
+            user.google_subject = google_subject
+        elif user.google_subject != google_subject:
+            return RedirectResponse(
+                f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_error=1"
+            )
+
+        user.email_verified_at = datetime.now(timezone.utc)
+        jwt_token = create_token(user)
+        audit(db, "google_login", user=user)
+        db.commit()
+
+    return RedirectResponse(
+        f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_token={jwt_token}"
+    )
 
 
 # ------------------------------------------------------------------ users (admin only)
-USERNAME_PATTERN = r"^[A-Za-z0-9_.-]{3,32}$"
-
-
 class NewUser(BaseModel):
-    username: str = Field(min_length=3, max_length=32, pattern=USERNAME_PATTERN)
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=5, max_length=255)
     password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=256)
     role: Literal["doctor", "admin"] = "doctor"
 
@@ -168,32 +241,42 @@ class NewUser(BaseModel):
 @app.post("/users", status_code=201)
 def create_user(body: NewUser, admin: CurrentUser = Depends(require_admin)):
     with SessionLocal() as db:
-        if db.query(User).filter(User.username == body.username).first() is not None:
-            raise HTTPException(status_code=409, detail="username already taken")
+        email = body.email.strip().lower()
+
+        if db.query(User).filter(User.email == email).first() is not None:
+            raise HTTPException(status_code=409, detail="email already taken")
         user = User(
             id="u" + uuid.uuid4().hex[:8],
-            username=body.username,
+            name=body.name.strip(),
+            email=email,
             password_hash=hash_password(body.password),
             role=body.role,
         )
         db.add(user)
-        audit(db, "create_user", user=admin, detail=f"new {body.role} '{body.username}'")
+        audit(db, "create_user", user=admin, detail=f"new {body.role} '{body.name}'")
         try:
             db.commit()
-        except IntegrityError:      # two admins creating the same name at the same moment
+        except IntegrityError:
             db.rollback()
-            raise HTTPException(status_code=409, detail="username already taken")
-    return {"id": user.id, "username": user.username, "role": user.role, "is_active": user.is_active}
+            raise HTTPException(status_code=409, detail="email already taken")
+    return {
+        "id": user.id,
+        "name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "is_active": user.is_active,
+    }
 
 
 @app.get("/users")
 def list_users(admin: CurrentUser = Depends(require_admin)):
     with SessionLocal() as db:
-        rows = db.query(User).order_by(User.username).all()
+        rows = db.query(User).order_by(User.name).all()
         return [
             {
                 "id": u.id,
-                "username": u.username,
+                "name": u.name,
+                "email": u.email,
                 "role": u.role,
                 "is_active": u.is_active,
                 "created_at": u.created_at.isoformat(),
@@ -206,6 +289,48 @@ class UserStatusPatch(BaseModel):
     is_active: bool
 
 
+class UserProfilePatch(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=5, max_length=255)
+
+@app.patch("/users/{user_id}/profile")
+def update_user_profile(
+    user_id: str,
+    body: UserProfilePatch,
+    admin: CurrentUser = Depends(require_admin),
+):
+    email = body.email.strip().lower()
+    name = body.name.strip()
+
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="user not found")
+
+        duplicate_email = (
+            db.query(User)
+            .filter(User.email == email, User.id != user_id)
+            .first()
+        )
+
+        if duplicate_email is not None:
+            raise HTTPException(status_code=409, detail="email already taken")
+
+        user.name = name
+        user.email = email
+
+        audit(db, "update_user_profile", user=admin, detail=f"updated '{name}'")
+        db.commit()
+
+        return {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "is_active": user.is_active,
+        }
+
+
 @app.patch("/users/{user_id}")
 def update_user_status(user_id: str, body: UserStatusPatch, admin: CurrentUser = Depends(require_admin)):
     if user_id == admin.id and not body.is_active:
@@ -216,9 +341,15 @@ def update_user_status(user_id: str, body: UserStatusPatch, admin: CurrentUser =
             raise HTTPException(status_code=404, detail="user not found")
         user.is_active = body.is_active
         action = "enable_user" if body.is_active else "disable_user"
-        audit(db, action, user=admin, detail=f"{action} '{user.username}'")
+        audit(db, action, user=admin, detail=f"{action} '{user.name}'")
         db.commit()
-        return {"id": user.id, "username": user.username, "role": user.role, "is_active": user.is_active}
+        return {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "is_active": user.is_active,
+        }
 
 
 @app.delete("/users/{user_id}")
@@ -232,11 +363,11 @@ def delete_user(user_id: str, permanent: bool = False, admin: CurrentUser = Depe
         user = db.get(User, user_id)
         if user is None:
             raise HTTPException(status_code=404, detail="user not found")
-        username = user.username
+        name = user.name
         db.delete(user)
-        audit(db, "delete_user", user=admin, detail=f"deleted '{username}'")
+        audit(db, "delete_user", user=admin, detail=f"deleted '{name}'")
         db.commit()
-    return {"deleted": user_id, "username": username}
+    return {"deleted": user_id, "name": name}
 
 
 @app.get("/audit")
@@ -370,7 +501,7 @@ def process_case(
             )
             if has_edits:
                 warning = "reprocessing overwrites existing report edits/review"
-                log.warning("case %s reprocessed despite existing report edits/review (user=%s)", case_id, user.username)
+                log.warning("case %s reprocessed despite existing report edits/review (user=%s)", case_id, user.name)
         # start clean if the case is processed again
         db.execute(delete(Artifact).where(Artifact.case_id == case_id))
         db.add(Task(
@@ -659,3 +790,113 @@ def list_files(case_id: str, user: CurrentUser = Depends(require_doctor)):
             }
             for r in rows
         ]
+
+
+class RequestPasswordOtpBody(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+
+
+@app.post("/auth/request-password-otp")
+def request_password_otp(
+    body: RequestPasswordOtpBody,
+    background_tasks: BackgroundTasks,
+):
+    email = body.email.strip().lower()
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+
+        # لا نكشف هل البريد موجود أم لا
+        if user is None or not user.is_active:
+            return {
+                "message": "إذا كان البريد مسجلًا، فسيصلك رمز إعادة التعيين."
+            }
+
+        # احذف الأكواد السابقة لهذا الطبيب
+        db.execute(
+            delete(PasswordResetOtp).where(
+                PasswordResetOtp.user_id == user.id
+            )
+        )
+
+        otp = f"{secrets.randbelow(1_000_000):06d}"
+        otp_hash = hashlib.sha256(otp.encode()).hexdigest()
+
+        reset_otp = PasswordResetOtp(
+            id="otp" + uuid.uuid4().hex[:8],
+            user_id=user.id,
+            otp_hash=otp_hash,
+            expires_at=datetime.now(timezone.utc)
+            + timedelta(minutes=int(os.getenv("PASSWORD_RESET_OTP_MINUTES", "10"))),
+            attempts=0,
+        )
+
+        db.add(reset_otp)
+        audit(db, "password_reset_requested", user=user)
+        db.commit()
+
+    background_tasks.add_task(send_password_reset_otp, email, otp)
+
+    return {
+        "message": "إذا كان البريد مسجلًا، فسيصلك رمز إعادة التعيين."
+    }
+class ResetPasswordWithOtpBody(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    otp: str = Field(min_length=6, max_length=6)
+    password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=256)
+
+
+@app.post("/auth/reset-password-with-otp")
+def reset_password_with_otp(body: ResetPasswordWithOtpBody):
+    email = body.email.strip().lower()
+    now = datetime.now(timezone.utc)
+    entered_otp_hash = hashlib.sha256(body.otp.encode()).hexdigest()
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+
+        if user is None or not user.is_active:
+            raise HTTPException(
+                status_code=400,
+                detail="رمز التحقق غير صحيح أو انتهت صلاحيته",
+            )
+
+        record = (
+            db.query(PasswordResetOtp)
+            .filter(
+                PasswordResetOtp.user_id == user.id,
+                PasswordResetOtp.used_at.is_(None),
+            )
+            .order_by(PasswordResetOtp.created_at.desc())
+            .first()
+        )
+
+        if record is None or record.expires_at <= now:
+            raise HTTPException(
+                status_code=400,
+                detail="رمز التحقق غير صحيح أو انتهت صلاحيته",
+            )
+
+        if record.attempts >= 5:
+            raise HTTPException(
+                status_code=429,
+                detail="تم تجاوز عدد المحاولات المسموح بها. اطلب رمزًا جديدًا.",
+            )
+
+        if not secrets.compare_digest(entered_otp_hash, record.otp_hash):
+            record.attempts += 1
+            audit(db, "password_reset_otp_failed", user=user)
+            db.commit()
+
+            raise HTTPException(
+                status_code=400,
+                detail="رمز التحقق غير صحيح أو انتهت صلاحيته",
+            )
+
+        user.password_hash = hash_password(body.password)
+        record.used_at = now
+
+        audit(db, "password_reset_completed", user=user)
+        db.commit()
+
+    return {"message": "تم تغيير كلمة المرور بنجاح"}

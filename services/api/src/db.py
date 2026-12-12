@@ -38,13 +38,78 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    username: Mapped[str] = mapped_column(String(32), unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(255))     # scrypt$<salt>$<hash>, never the password
+    name: Mapped[str] = mapped_column(String(80), index=True)
+    password_hash: Mapped[str | None] = mapped_column(
+    String(255), nullable=True
+    )  # يسمح بحساب Google بدون كلمة مرور محلية
+
+    email: Mapped[str | None] = mapped_column(
+    String(255), unique=True, index=True, nullable=True
+    )
+
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+    DateTime(timezone=True), nullable=True
+    )
+
+    google_subject: Mapped[str | None] = mapped_column(
+    String(255), unique=True, index=True, nullable=True
+    )
     role: Mapped[str] = mapped_column(String(16), default="doctor")
     is_active: Mapped[bool] = mapped_column(default=True)       # switch off instead of deleting: the audit keeps the history
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
 
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+    )
+
+    # خزّن Hash للرمز فقط، وليس الرمز الذي يصل للطبيب بالبريد
+    token_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, index=True
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
+
+    # يصبح له قيمة بعد استخدام الرابط، لمنع استعماله مرتين
+    used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now
+    )
+class PasswordResetOtp(Base):
+    __tablename__ = "password_reset_otps"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+    )
+
+    # لا تحفظ رقم OTP نفسه؛ خزّن الـhash فقط
+    otp_hash: Mapped[str] = mapped_column(String(64))
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
+
+    attempts: Mapped[int] = mapped_column(default=0)
+    used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now
+    )
 class AuditLog(Base):
     """One row per interesting action: who did what, on which case.
 

@@ -33,8 +33,11 @@ async function request(path, options = {}) {
   return res;
 }
 
-export async function login(username, password) {
-  const form = new URLSearchParams({ username, password });
+export async function login(email, password) {
+  const form = new URLSearchParams({
+    username: email.trim().toLowerCase(),
+    password,
+  });
   const res = await request("/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -161,4 +164,24 @@ export async function setUserActive(userId, isActive) {
 
 export async function listAudit(limit = 100) {
   return (await request(`/audit?limit=${limit}`)).json();
+}
+
+export async function requestPasswordOtp(email) {
+  return (
+    await request("/auth/request-password-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    })
+  ).json();
+}
+
+export async function resetPasswordWithOtp(email, otp, password) {
+  return (
+    await request("/auth/reset-password-with-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, otp, password }),
+    })
+  ).json();
 }

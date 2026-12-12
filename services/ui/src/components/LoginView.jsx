@@ -10,8 +10,8 @@ import {
   StethoscopeIcon,
 } from "./Icons";
 
-export default function LoginView({ onSuccess }) {
-  const [username, setUsername] = useState("");
+export default function LoginView({ onSuccess, onForgotPassword })  {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,7 +21,7 @@ export default function LoginView({ onSuccess }) {
     setError("");
     setLoading(true);
     try {
-      await login(username.trim(), password);
+      await login(email, password);
       await onSuccess();
     } catch (err) {
       setError(err.message || "يرجى التحقق من اسم المستخدم وكلمة المرور.");
@@ -73,15 +73,16 @@ export default function LoginView({ onSuccess }) {
           )}
 
           <form onSubmit={handleSubmit} className="login-form">
-            <label htmlFor="login-username">
-              اسم المستخدم
+            <label htmlFor="login-email">
+              البريد الإلكتروني
               <input
-                id="login-username"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="doctor"
-                required
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="doctor@example.com"
+              required
               />
             </label>
 
@@ -111,7 +112,50 @@ export default function LoginView({ onSuccess }) {
                 </>
               )}
             </button>
+              <button
+    type="button"
+    className="secondary-button"
+    style={{
+      width: "100%",
+      marginTop: 10,
+      background: "#ffffff",
+      color: "#3c4043",
+      border: "1px solid #dadce0",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      fontWeight: 600,
+    }}
+    onClick={() => {
+      window.location.href = "/api/auth/google/login";
+    }}
+  >
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M21.35 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h5.23a4.47 4.47 0 0 1-1.94 2.93v2.79h3.14c1.84-1.69 2.92-4.18 2.92-7.75Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 21.75c2.62 0 4.82-.87 6.43-2.36l-3.14-2.79c-.87.59-1.99.94-3.29.94-2.53 0-4.67-1.71-5.44-4.01H3.32v2.88A9.75 9.75 0 0 0 12 21.75Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M6.56 13.53A5.86 5.86 0 0 1 6.25 12c0-.53.09-1.04.31-1.53V7.59H3.32A9.75 9.75 0 0 0 2.25 12c0 1.57.38 3.06 1.07 4.41l3.24-2.88Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 6.46c1.43 0 2.71.49 3.72 1.46l2.79-2.79C16.81 3.54 14.62 2.25 12 2.25a9.75 9.75 0 0 0-8.68 5.34l3.24 2.88C7.33 8.17 9.47 6.46 12 6.46Z"
+      />
+    </svg>
+
+    المتابعة باستخدام Google
+  </button>
           </form>
+          <button type="button" className="secondary-button" style={{ width: "100%", marginTop: 10 }} onClick={onForgotPassword}>
+          نسيت كلمة المرور؟
+          </button>
         </div>
       </div>
     </div>
