@@ -43,7 +43,7 @@ def test_new_google_account_is_created_inactive_and_needs_approval(monkeypatch):
 
     r = callback()
     assert r.status_code in (302, 307)
-    assert r.headers["location"].endswith("?google_pending=1")
+    assert r.headers["location"].endswith("/login?google_pending=1")
 
     with SessionLocal() as db:
         user = db.query(User).filter(User.email == email).first()
@@ -60,11 +60,11 @@ def test_pending_account_still_gets_no_token(monkeypatch):
     email = unique_email()
     google_profile_for(monkeypatch, sub="g-" + uuid.uuid4().hex, email=email,
                        email_verified=True, name="Pending Doctor")
-    assert callback().headers["location"].endswith("?google_pending=1")
+    assert callback().headers["location"].endswith("/login?google_pending=1")
 
     # A second attempt while still disabled must not log the user in.
     r = callback()
-    assert r.headers["location"].endswith("?google_pending=1")
+    assert r.headers["location"].endswith("/login?google_pending=1")
 
 
 def test_active_user_is_logged_in_and_linked(monkeypatch):
@@ -113,7 +113,7 @@ def test_google_subject_of_another_identity_is_rejected(monkeypatch):
 
     google_profile_for(monkeypatch, sub="g-other", email=email,
                        email_verified=True, name="Already Linked")
-    assert callback().headers["location"].endswith("?google_error=1")
+    assert callback().headers["location"].endswith("/login?google_error=1")
 
 
 def test_changed_google_address_follows_the_stable_subject(monkeypatch):
@@ -145,6 +145,6 @@ def test_unverified_email_is_rejected_without_creating_a_user(monkeypatch):
     email = unique_email()
     google_profile_for(monkeypatch, sub="g-" + uuid.uuid4().hex, email=email,
                        email_verified=False, name="Unverified")
-    assert callback().headers["location"].endswith("?google_error=1")
+    assert callback().headers["location"].endswith("/login?google_error=1")
     with SessionLocal() as db:
         assert db.query(User).filter(User.email == email).first() is None

@@ -197,8 +197,12 @@ def _public_url() -> str:
 
 
 def _google_redirect(param: str) -> RedirectResponse:
-    """Send the browser back to the UI with a single status flag (?google_error / ?google_pending)."""
-    return RedirectResponse(f"{_public_url()}?{param}=1")
+    """Send the browser to the login page with a single status flag (?google_error / ?google_pending).
+
+    It must target /login directly: the SPA catch-all redirects "/" to "/login" and would drop
+    the query string, so the message would never be shown.
+    """
+    return RedirectResponse(f"{_public_url()}/login?{param}=1")
 
 
 @app.get("/auth/google/callback")
