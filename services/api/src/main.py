@@ -192,42 +192,83 @@ async def google_login(request: Request):
     )
 
 
+def _public_url() -> str:
+    return os.getenv("APP_PUBLIC_URL", "http://localhost:3000").rstrip("/")
+
+
+def _google_redirect(param: str) -> RedirectResponse:
+    """Send the browser back to the UI with a single status flag (?google_error / ?google_pending)."""
+    return RedirectResponse(f"{_public_url()}?{param}=1")
+
+
 @app.get("/auth/google/callback")
 async def google_callback(request: Request):
     try:
         token = await oauth.google.authorize_access_token(request)
         profile = token["userinfo"]
     except Exception:
-        return RedirectResponse(
-            f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_error=1"
-        )
+        return _google_redirect("google_error")
 
     email = (profile.get("email") or "").strip().lower()
-    google_subject = profile.get("sub")
+    google_subject = (profile.get("sub") or "").strip()
 
+    # Google tells us whether the address is verified; never trust an unverified one.
+    if not email or not google_subject or profile.get("email_verified") is False:
+        return _google_redirect("google_error")
+
+    now = datetime.now(timezone.utc)
     with SessionLocal() as db:
         user = db.query(User).filter(User.email == email).first()
+        if user is None:
+            # The same Google account may have changed its address; `sub` is the stable identity.
+            user = db.query(User).filter(User.google_subject == google_subject).first()
+            if user is not None:
+                user.email = email
+                user.email_verified_at = now
 
-        if user is None or not user.is_active or not google_subject:
-            return RedirectResponse(
-                f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_error=1"
+        if user is None:
+            # Self-registration: create a doctor account that stays disabled until an admin approves it.
+            # password_hash is NULL on purpose: this account can only sign in through Google.
+            raw_name = (profile.get("name") or "").strip() or email.split("@")[0]
+            db.add(
+                User(
+                    id="u" + uuid.uuid4().hex[:8],
+                    name=raw_name[:80],
+                    email=email,
+                    password_hash=None,
+                    role="doctor",
+                    is_active=False,
+                    email_verified_at=now,
+                    google_subject=google_subject,
+                )
             )
-
-        if user.google_subject is None:
-            user.google_subject = google_subject
-        elif user.google_subject != google_subject:
-            return RedirectResponse(
-                f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_error=1"
+            audit(
+                db,
+                "google_signup_pending",
+                username=raw_name[:32],
+                detail="awaiting admin approval",
             )
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()   # another callback created the same email first
+            return _google_redirect("google_pending")
 
-        user.email_verified_at = datetime.now(timezone.utc)
+        # An account can be linked to one Google identity only.
+        if user.google_subject and user.google_subject != google_subject:
+            return _google_redirect("google_error")
+
+        # Disabled accounts (pending approval, or switched off by an admin) never get a token.
+        if not user.is_active:
+            return _google_redirect("google_pending")
+
+        user.google_subject = google_subject
+        user.email_verified_at = now
         jwt_token = create_token(user)
         audit(db, "google_login", user=user)
         db.commit()
 
-    return RedirectResponse(
-        f"{os.getenv('APP_PUBLIC_URL', 'http://localhost:3000')}?google_token={jwt_token}"
-    )
+    return RedirectResponse(f"{_public_url()}?google_token={jwt_token}")
 
 
 # ------------------------------------------------------------------ users (admin only)
@@ -265,6 +306,7 @@ def create_user(body: NewUser, admin: CurrentUser = Depends(require_admin)):
         "email": user.email,
         "role": user.role,
         "is_active": user.is_active,
+        "has_password": user.password_hash is not None,
     }
 
 
@@ -279,6 +321,7 @@ def list_users(admin: CurrentUser = Depends(require_admin)):
                 "email": u.email,
                 "role": u.role,
                 "is_active": u.is_active,
+                "has_password": u.password_hash is not None,
                 "created_at": u.created_at.isoformat(),
             }
             for u in rows

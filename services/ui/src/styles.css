@@ -1425,6 +1425,11 @@ tbody tr:last-child td {
   color: var(--green);
 }
 
+.inline-alert.info {
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+
 .claims-warning-card {
   margin: 0 0 18px;
   padding: 14px 16px;

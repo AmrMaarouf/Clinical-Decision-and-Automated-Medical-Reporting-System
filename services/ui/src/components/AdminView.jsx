@@ -154,7 +154,7 @@ export default function AdminView({ currentUserId }) {
                   <td><span className="status-badge status-running">{u.role}</span></td>
                   <td>
                     <span className={`status-badge ${u.is_active ? "status-done" : "status-failed"}`}>
-                      {u.is_active ? "نشط" : "معطّل"}
+                      {u.is_active ? "نشط" : u.has_password === false ? "بانتظار الموافقة" : "معطّل"}
                     </span>
                   </td>
                   <td>{new Date(u.created_at).toLocaleString("ar-EG")}</td>
@@ -164,7 +164,7 @@ export default function AdminView({ currentUserId }) {
                     ) : (
                       <div style={{ display: "inline-flex", gap: 6 }}>
                         <button className="secondary-button small" onClick={() => handleToggle(u)}>
-                          {u.is_active ? "تعطيل" : "إعادة تفعيل"}
+                          {u.is_active ? "تعطيل" : u.has_password === false ? "تفعيل الحساب" : "إعادة تفعيل"}
                         </button>
                         <button className="danger-button small" onClick={() => handlePermanentDelete(u)}>
                           حذف نهائي
