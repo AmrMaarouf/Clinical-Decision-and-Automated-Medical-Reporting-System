@@ -636,7 +636,7 @@ def _segments_to_words(raw_segs) -> list[dict]:
     return words
 
 
-def _track_transcription(case_id: str, duration_s, info, words: list[dict], segments) -> None:
+def _track_transcription(case_id: str, duration_s, info, words: list[dict] | None, segments) -> None:
     """Log the ASR configuration and the numbers this run actually computed.
 
     There is no training/eval split here, so only runtime values are logged.
@@ -644,6 +644,8 @@ def _track_transcription(case_id: str, duration_s, info, words: list[dict], segm
     """
     from .tracking import track_run
 
+    if words is None:                      # Gemini backend: no faster-whisper word list
+        words = [w for s in segments for w in (s.text or "").split()]
     confs = [s.confidence for s in segments if s.confidence is not None]
     metrics = {"segments": len(segments), "words": len(words)}
     if duration_s is not None:
@@ -658,21 +660,35 @@ def _track_transcription(case_id: str, duration_s, info, words: list[dict], segm
         metrics["mean_confidence"] = float(sum(confs) / len(confs))
         metrics["min_confidence"] = float(min(confs))
 
-    params = {
-        "model_size": WHISPER_MODEL,
-        "device": _device(),
-        "compute_type": _compute_type(),
-        "language": LANGUAGE,
-        "beam_size": BEAM_SIZE,
-        "prompt_version": _prompt_version(),
-        "noise_filter": FFMPEG_FILTER or NOISE_LEVEL,
-        "vad_min_silence_ms": VAD_MIN_SILENCE_MS,
-        "vad_speech_pad_ms": VAD_SPEECH_PAD_MS,
-        "temperatures": os.getenv("ASR_TEMPERATURES", "0.0,0.2"),
-        "diarization": _diar_pipe is not None,
-    }
+    if _backend() == "gemini":
+        prompt = GEMINI_ASR_PROMPT + "\n" + GEMINI_REFINE_PROMPT
+        digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
+        params = {
+            "backend": "gemini",
+            "model": _gemini_model(),
+            "language": LANGUAGE,
+            "prompt_version": f"gemini-{digest}",
+            "refine": os.getenv("GEMINI_ASR_REFINE", "1") == "1",
+            "noise_filter": FFMPEG_FILTER or NOISE_LEVEL,
+        }
+    else:
+        params = {
+            "backend": "whisper",
+            "model_size": WHISPER_MODEL,
+            "device": _device(),
+            "compute_type": _compute_type(),
+            "language": LANGUAGE,
+            "beam_size": BEAM_SIZE,
+            "prompt_version": _prompt_version(),
+            "noise_filter": FFMPEG_FILTER or NOISE_LEVEL,
+            "vad_min_silence_ms": VAD_MIN_SILENCE_MS,
+            "vad_speech_pad_ms": VAD_SPEECH_PAD_MS,
+            "temperatures": os.getenv("ASR_TEMPERATURES", "0.0,0.2"),
+            "diarization": _diar_pipe is not None,
+        }
 
-    with track_run("mica-asr", run_name="asr-transcribe") as tracker:
+    with track_run("mica-asr", run_name="asr-transcribe",
+                   tags={"service": "asr", "source": "serving"}) as tracker:
         if tracker.active:
             tracker.log_params(params)
             tracker.log_metrics(metrics)
@@ -886,6 +902,7 @@ def _transcribe_with_gemini(wav_path: str, case_id: str, duration_s: Optional[fl
         )
         for i, s in enumerate(segs)
     ]
+    _track_transcription(case_id, duration_s, None, None, segments)
     return Transcript(
         case_id=case_id,
         duration_s=duration_s,

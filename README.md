@@ -81,6 +81,9 @@ in `.env` and restart the services that should log. When the variable is unset o
 is unreachable, model code and tests run exactly as before. Each service logs its own
 experiment: `mica-labs`, `mica-asr`, `mica-xray`.
 
+Every run carries two tags you can filter on: `service` (`labs` / `asr` / `xray`) and
+`source` (`serving` for live requests, `eval` for the evaluation scripts).
+
 ---
 
 ## Running Tests

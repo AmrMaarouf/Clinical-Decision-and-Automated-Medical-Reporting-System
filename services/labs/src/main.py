@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from mica_schemas import Labs, LabTest
 
-from .config import OCR_PSM, OCR_VARIANT
+from .config import OCR_LANGUAGES, OCR_PSM, OCR_VARIANT
 from .ocr import (
     compute_flag,
     extract_cbc_details,
@@ -20,6 +21,7 @@ from .ocr import (
 from .preprocessing import decode_image, preprocess_array
 
 SERVICE = "labs"
+log = logging.getLogger(SERVICE)
 app = FastAPI(title=f"mica-{SERVICE}")
 MAX_PDF_PAGES = 3
 
@@ -165,6 +167,38 @@ def health():
     }
 
 
+def _track_ocr(tests: list[LabTest], images: list[np.ndarray], warnings: list[str],
+               is_pdf: bool) -> None:
+    """One MLflow run per real OCR request. No report text or values are logged."""
+    try:
+        from .tracking import track_run
+
+        confs = [t.ocr_confidence for t in tests if t.ocr_confidence is not None]
+        metrics = {
+            "images": len(images),
+            "tests_found": len(tests),
+            "warnings": len(warnings),
+        }
+        if confs:
+            metrics["mean_ocr_confidence"] = float(sum(confs) / len(confs))
+        params = {
+            "ocr_languages": OCR_LANGUAGES,
+            "ocr_psm": OCR_PSM,
+            "ocr_variant": OCR_VARIANT,
+            "oem": 3,                    # ocr.extract_words runs tesseract with --oem 3
+            "is_pdf": is_pdf,
+        }
+
+        with track_run("mica-labs", run_name="labs-ocr",
+                       tags={"service": "labs", "source": "serving"}) as tracker:
+            if tracker.active:
+                tracker.log_params(params)
+                tracker.log_metrics(metrics)
+                tracker.log_dict({"params": params, "metrics": metrics}, "labs_run.json")
+    except Exception as exc:             # tracking must never break OCR
+        log.warning("MLflow labs tracking skipped: %s: %s", type(exc).__name__, exc)
+
+
 @app.post("/run", response_model=Labs)
 async def run(file: UploadFile = File(...), case_id: str = Form(...)):
     source_file = Path(file.filename or "upload").name
@@ -203,4 +237,5 @@ async def run(file: UploadFile = File(...), case_id: str = Form(...)):
 
     if not tests:
         warnings.append("No known lab tests were found in the file")
+    _track_ocr(tests, images, warnings, is_pdf)
     return Labs(case_id=case_id, source_file=source_file, tests=tests, warnings=warnings)

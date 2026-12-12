@@ -345,7 +345,8 @@ def main():
     # --- optional experiment tracking (no-op unless MLFLOW_TRACKING_URI is set) ---
     from .tracking import track_run
 
-    with track_run("mica-labs", run_name=f"ocr-eval-{OCR_VARIANT}-psm{OCR_PSM}") as tracker:
+    with track_run("mica-labs", run_name=f"ocr-eval-{OCR_VARIANT}-psm{OCR_PSM}",
+                   tags={"service": "labs", "source": "eval"}) as tracker:
         if tracker.active:
             params = {
                 "ocr_languages": OCR_LANGUAGES,

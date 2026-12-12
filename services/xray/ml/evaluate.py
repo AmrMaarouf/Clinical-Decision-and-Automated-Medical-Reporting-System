@@ -57,7 +57,8 @@ def _track_eval(run: Path, va, te, model, device: str, a, base: dict, ft: dict, 
     """Log one MLflow run for this evaluation (no-op when tracking is not configured)."""
     from ml import tracking as T
 
-    with T.track_run("mica-xray", run_name=f"xray-eval-{a.version}") as tracker:
+    with T.track_run("mica-xray", run_name=f"xray-eval-{a.version}",
+                     tags={"service": "xray", "source": "eval"}) as tracker:
         if not tracker.active:
             return
 
