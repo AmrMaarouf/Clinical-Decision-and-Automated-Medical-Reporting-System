@@ -41,6 +41,20 @@ def test_clean_report_has_zero_unsupported_claims():
     assert "labs" in rep.sections.investigations.sources
 
 
+def test_pneumonia_probability_and_threshold_are_allowed_numbers():
+    rep, ex, labs, xray = _clean_report()
+    data = xray.model_dump()
+    data["prediction"] = {"label": "normal", "probability": 0.24, "decision_threshold": 0.9104}
+    data["probabilities"] = {"normal": 0.24, "pneumonia": 0.76}
+    xray = Xray.model_validate(data)
+    rep_data = rep.model_dump()
+    rep_data["sections"]["investigations"]["text"] = (
+        "الأشعة: نتيجة آلية مساعدة تشير إلى (طبيعي)، احتمال الالتهاب الرئوي 0.76 (عتبة القرار 0.91).")
+    rep_data["sections"]["assessment"]["text"] = "مقترح للمراجعة: نتيجة الأشعة تحتاج مراجعة أخصائي."
+    claims = check_report(Report.model_validate(rep_data), ex, labs=labs, xray=xray)
+    assert not any(c.reason == "unknown_number" for c in claims)
+
+
 @pytest.mark.parametrize("section,new_text,expected_reason", [
     ("investigations", "الهيموجلوبين: 15.8 g/dL.", "unknown_number"),
     ("assessment", "مقترح للمراجعة: احتمال الالتهاب 0.95.", "unknown_number"),

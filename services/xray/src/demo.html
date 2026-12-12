@@ -71,7 +71,8 @@ const AR = {normal:"طبيعي", pneumonia:"التهاب رئوي (اشتباه)
 const WARN = {
   low_resolution:"دقة الصورة منخفضة", low_contrast:"تباين الصورة ضعيف", unusual_brightness:"سطوع غير معتاد",
   unusual_aspect_ratio:"نسبة أبعاد غير معتادة", gradcam_focus_on_border:"خريطة الحرارة مركزة على الحواف، النتيجة أقل موثوقية",
-  gradcam_failed:"تعذّر إنشاء خريطة الحرارة", possibly_not_chest_xray:"الصورة غالبًا مش أشعة صدر، النتيجة غير صالحة وما تتعتمدش"
+  gradcam_failed:"تعذّر إنشاء خريطة الحرارة", possibly_not_chest_xray:"الصورة غالبًا مش أشعة صدر، النتيجة غير صالحة وما تتعتمدش",
+  near_decision_threshold:"احتمال الالتهاب الرئوي أعلى من 50% رغم إن التصنيف \"طبيعي\" (عتبة القرار عالية لزيادة الحساسية) — يحتاج مراجعة أخصائي"
 };
 let file = null, lastId = null;
 const drop = $("drop"), inp = $("file");
@@ -101,7 +102,12 @@ $("go").onclick = async () => {
     lastId = id;
     $("out").hidden = false;
     const lab = j.prediction.label;
-    $("label").textContent = (AR[lab] || lab) + "  (" + Math.round(j.prediction.probability*100) + "%)";
+    // Show P(pneumonia), not the confidence of the label: "normal" can still have
+    // a high pneumonia probability (the threshold is fitted for high sensitivity).
+    const pPneu = j.probabilities?.pneumonia ?? j.prediction.probability;
+    const thr = j.prediction.decision_threshold;
+    $("label").textContent = (AR[lab] || lab) + " — احتمال الالتهاب الرئوي " + Math.round(pPneu*100) + "%"
+      + (thr != null ? " (عتبة القرار " + Math.round(thr*100) + "%)" : "");
     $("label").className = "label " + lab;
     $("probs").replaceChildren();
     for (const [k,v] of Object.entries(j.probabilities)) {

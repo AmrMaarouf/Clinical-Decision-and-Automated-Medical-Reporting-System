@@ -12,6 +12,7 @@ WARN_AR = {
     "low_resolution": "دقة الصورة منخفضة", "low_contrast": "تباين ضعيف", "unusual_brightness": "سطوع غير معتاد",
     "unusual_aspect_ratio": "نسبة أبعاد غير معتادة", "gradcam_focus_on_border": "خريطة الحرارة مركزة على الحواف",
     "gradcam_failed": "تعذّر إنشاء خريطة الحرارة", "possibly_not_chest_xray": "الصورة غالبًا ليست أشعة صدر والنتيجة غير صالحة",
+    "near_decision_threshold": "احتمال الالتهاب الرئوي أعلى من 50% رغم أن التصنيف «طبيعي» (عتبة القرار عالية لزيادة الحساسية)، ويحتاج مراجعة أخصائي",
 }
 MAX_COMPLAINT = 500
 
@@ -22,8 +23,13 @@ def _missing() -> Section:
 
 def build_demo_report(x: Xray, complaint: Optional[str] = None) -> Report:
     label = x.prediction.label
+    # Quote P(pneumonia): the label is a threshold decision and "normal" can still
+    # carry a high pneumonia probability with the high-sensitivity screening cut.
+    p_pneu = x.probabilities.get("pneumonia", x.prediction.probability)
+    thr = x.prediction.decision_threshold
+    thr_txt = f"، وعتبة القرار {thr:.2f}" if thr is not None else ""
     inv = (f"الأشعة: نتيجة آلية مساعدة {LABEL_AR.get(label, label)} "
-           f"(درجة الموديل {x.prediction.probability:.2f})، وليست تشخيصًا ومحتاجة مراجعة أخصائي أشعة.")
+           f"(احتمال الالتهاب الرئوي {p_pneu:.2f}{thr_txt})، وليست تشخيصًا ومحتاجة مراجعة أخصائي أشعة.")
     if x.quality_warnings:
         inv += " تنبيهات الصورة: " + "، ".join(WARN_AR.get(w, w) for w in x.quality_warnings) + "."
     c = (complaint or "").strip()[:MAX_COMPLAINT]

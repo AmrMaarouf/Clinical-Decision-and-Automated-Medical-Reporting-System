@@ -134,10 +134,13 @@ def _build_assessment_facts(
 
     if xray is not None:
         label_ar = _XRAY_AR.get(xray.prediction.label, xray.prediction.label)
+        p_pneu = xray.probabilities.get("pneumonia", xray.prediction.probability)
+        thr = xray.prediction.decision_threshold
+        thr_text = f"، عتبة القرار {thr:.2f}" if thr is not None else ""
         facts.append(_Fact(
             f"F{idx}",
-            f"نتيجة الأشعة الآلية ({xray.view}): تشير إلى {label_ar} "
-            f"باحتمال {xray.prediction.probability:.2f} (تحتاج مراجعة أخصائي)",
+            f"نتيجة الأشعة الآلية ({xray.view}): {label_ar} "
+            f"باحتمال التهاب رئوي {p_pneu:.2f}{thr_text} (تحتاج مراجعة أخصائي)",
             "xray",
         ))
         idx += 1

@@ -62,6 +62,8 @@ const XRAY_WARN_AR = {
   gradcam_focus_on_border: "خريطة الحرارة مركزة على الحواف، النتيجة أقل موثوقية",
   gradcam_failed: "تعذّر إنشاء خريطة الحرارة",
   possibly_not_chest_xray: "الصورة غالبًا مش أشعة صدر، النتيجة غير صالحة وما تتعتمدش",
+  near_decision_threshold:
+    "احتمال الالتهاب الرئوي أعلى من 50% رغم أن التصنيف «طبيعي» (عتبة القرار عالية لزيادة الحساسية) — يحتاج مراجعة أخصائي",
 };
 
 function formatUnit(unit) {
@@ -436,11 +438,22 @@ export default function CaseDetailScreen({
                   <div className="evidence-card-body">
                     <p style={{ margin: "0 0 6px", fontSize: 12.5 }}>
                       <strong>التصنيف المقترح:</strong>{" "}
-                      {XRAY_LABEL_AR[xray.prediction?.label] || xray.prediction?.label} (احتمال{" "}
-                      {xray.prediction?.probability != null
-                        ? Math.round(xray.prediction.probability * 100) + "%"
-                        : "-"}
-                      )
+                      {XRAY_LABEL_AR[xray.prediction?.label] || xray.prediction?.label}
+                      {(() => {
+                        // The label is a threshold decision on the pneumonia probability. Showing
+                        // the label confidence made "normal" read as "24% pneumonia", which is the
+                        // opposite of what the model says. Always show P(pneumonia) instead.
+                        const pPneu = xray.probabilities?.pneumonia ?? xray.prediction?.probability;
+                        if (pPneu == null) return null;
+                        const thr = xray.prediction?.decision_threshold;
+                        return (
+                          <>
+                            {" "}(احتمال الالتهاب الرئوي{" "}
+                            {Math.round(pPneu * 100)}%
+                            {thr != null ? ` — عتبة القرار ${Math.round(thr * 100)}%` : ""})
+                          </>
+                        );
+                      })()}
                     </p>
                     {Array.isArray(xray.quality_warnings) && xray.quality_warnings.length > 0 && (
                       <div className="xray-warning-list">

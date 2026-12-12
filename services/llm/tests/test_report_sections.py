@@ -47,9 +47,21 @@ def test_investigations_with_labs_and_xray():
     sec = build_investigations(labs=labs, xray=xray)
     assert "HGB: 10.2 g/dL (منخفض)" in sec.text
     assert "التهاب رئوي" in sec.text
+    assert "احتمال الالتهاب الرئوي 0.81" in sec.text
     assert xray.disclaimer in sec.text
     assert sec.sources == ["labs", "xray"]
     assert sec.requires_review is False
+
+
+def test_investigations_quote_pneumonia_probability_not_label_confidence():
+    # a "normal" label from the high-sensitivity cut must not read as a confident normal:
+    # quote P(pneumonia)=0.76 and the threshold, never the label confidence 0.24
+    data = _load("xray.json")
+    data["prediction"] = {"label": "normal", "probability": 0.24, "decision_threshold": 0.9104}
+    data["probabilities"] = {"normal": 0.24, "pneumonia": 0.76}
+    sec = build_investigations(labs=None, xray=Xray.model_validate(data))
+    assert "طبيعي" in sec.text and "0.76" in sec.text and "0.91" in sec.text
+    assert "0.24" not in sec.text
 
 
 def test_investigations_handles_missing_or_partial_inputs():
