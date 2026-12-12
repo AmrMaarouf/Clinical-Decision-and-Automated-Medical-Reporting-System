@@ -38,6 +38,47 @@ services:
       timeout: 3s
       retries: 10
 
+  # One-shot: MLflow needs its own database in the same Postgres instance.
+  mlflow-db-init:
+    image: postgres:16
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        psql -h postgres -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname='mlflow'"
+        | grep -q 1 || psql -h postgres -U postgres -c "CREATE DATABASE mlflow"
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+      mlflow-db-init: {condition: service_completed_successfully}
+    ports: ["5000:5000"]
+    volumes:
+      - mlartifacts:/mlartifacts
+    # No PostgreSQL driver is bundled in the official image; install psycopg once on first start.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        python -c "import psycopg" 2>/dev/null
+        || pip install --quiet --no-cache-dir --user "psycopg[binary]";
+        exec mlflow server --host 0.0.0.0 --port 5000
+        --allowed-hosts "mlflow:5000,localhost:5000,127.0.0.1:5000"
+        --backend-store-uri "postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@postgres:5432/mlflow"
+        --default-artifact-root /mlartifacts
+        --serve-artifacts --artifacts-destination /mlartifacts
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   api:
     <<: *common
     build: {context: ., dockerfile: services/api/Dockerfile}
@@ -158,5 +199,6 @@ services:
 volumes:
   hf_models:
   pgdata:
+  mlartifacts:
   ollama:
   uploads:

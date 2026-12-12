@@ -98,6 +98,42 @@ def health():
     }
 
 
+def _track_prediction(res, eng, view: str, warns: list[str]) -> None:
+    """One MLflow run per real prediction: aggregate numbers only, no image or case id."""
+    try:
+        from .tracking import track_run
+
+        params = {
+            "model_name": inf.MODEL_NAME,
+            "model_version": eng.cal.model_version,
+            "calibration_a": eng.cal.a,
+            "calibration_b": eng.cal.b,
+            "threshold_cal": eng.cal.threshold_cal,
+            "margin_logit": eng.cal.margin_logit,
+            "view": view,
+            "label": res.label,
+        }
+        metrics = {
+            "probability": res.p,
+            "confidence": res.conf,
+            "uncertain": res.label == "uncertain",
+            "border_mass": res.border_mass,
+            "ood_score": res.ood_score,
+            "ood_flag": res.ood_flag,
+            "has_gradcam": res.overlay is not None,
+            "warnings": len(warns),
+        }
+
+        with track_run("mica-xray", run_name="xray-predict",
+                       tags={"service": "xray", "source": "serving"}) as tracker:
+            if tracker.active:
+                tracker.log_params(params)
+                tracker.log_metrics(metrics)
+                tracker.log_dict({"params": params, "metrics": metrics}, "xray_run.json")
+    except Exception as exc:             # tracking must never break a prediction
+        log.warning("MLflow xray tracking skipped: %s: %s", type(exc).__name__, exc)
+
+
 @app.post("/run", response_model=Xray)
 async def run(file: UploadFile = File(...), case_id: str = Form(...)):
     """image (PNG/JPEG/DICOM) + case_id -> xray.json (validated against mica_schemas).
@@ -137,6 +173,7 @@ async def run(file: UploadFile = File(...), case_id: str = Form(...)):
     if res.overlay is not None:
         Image.fromarray(res.overlay).save(d / "gradcam.png")
     (d / "xray.json").write_text(rec.model_dump_json(indent=2), encoding="utf-8")
+    _track_prediction(res, eng, view, warns)
     return rec
 
 

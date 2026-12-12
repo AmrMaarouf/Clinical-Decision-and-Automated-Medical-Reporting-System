@@ -73,6 +73,17 @@ Edit `.env` to set your secrets (`JWT_SECRET`, `LLM_API_KEY`, `HF_TOKEN` if usin
 
 Open the application at **http://localhost:3000** (API docs available at **http://localhost:8000/docs**).
 
+### 3. Optional: experiment tracking (MLflow)
+
+The `mlflow` service ships with the stack (Postgres-backed; UI on **http://localhost:5000**).
+Tracking is disabled by default. To enable it, set `MLFLOW_TRACKING_URI=http://mlflow:5000`
+in `.env` and restart the services that should log. When the variable is unset or the server
+is unreachable, model code and tests run exactly as before. Each service logs its own
+experiment: `mica-labs`, `mica-asr`, `mica-xray`.
+
+Every run carries two tags you can filter on: `service` (`labs` / `asr` / `xray`) and
+`source` (`serving` for live requests, `eval` for the evaluation scripts).
+
 ---
 
 ## Running Tests

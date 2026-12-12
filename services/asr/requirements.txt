@@ -12,3 +12,4 @@ openai==3.60.0
 soundfile
 jiwer
 librosa
+mlflow-skinny
