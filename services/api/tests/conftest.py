@@ -6,7 +6,8 @@ os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET"] = "test-secret-not-for-real-use-0123456789"
 os.environ["USE_CELERY"] = "0"
 os.environ["CLEANUP_INTERVAL_MIN"] = "0"
-os.environ.pop("ADMIN_USERNAME", None)
+os.environ.pop("ADMIN_NAME", None)
+os.environ.pop("ADMIN_EMAIL", None)
 os.environ.pop("ADMIN_PASSWORD", None)
 
 import pytest  # noqa: E402
