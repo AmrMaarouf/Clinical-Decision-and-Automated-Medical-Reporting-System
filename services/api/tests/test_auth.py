@@ -22,22 +22,24 @@ def real_login(fake_login, monkeypatch):
 
 
 def make_user(role="doctor"):
-    username = f"{role}_{uuid.uuid4().hex[:6]}"
+    name = f"{role} {uuid.uuid4().hex[:6]}"
+    email = f"{role}_{uuid.uuid4().hex[:6]}@example.test"
     with SessionLocal() as db:
-        user = User(id="u" + uuid.uuid4().hex[:8], username=username,
+        user = User(id="u" + uuid.uuid4().hex[:8], name=name, email=email,
                     password_hash=hash_password(PASSWORD), role=role)
         db.add(user)
         db.commit()
-        return user.id, username
+        return user.id, name, email
 
 
-def login(username, password=PASSWORD):
-    return client.post("/auth/login", data={"username": username, "password": password})
+def login(email, password=PASSWORD):
+    # OAuth2PasswordRequestForm keeps the form key name "username"; its value is our email.
+    return client.post("/auth/login", data={"username": email, "password": password})
 
 
 def headers(role="doctor"):
-    _, username = make_user(role)
-    return {"Authorization": f"Bearer {login(username).json()['access_token']}"}
+    _, _, email = make_user(role)
+    return {"Authorization": f"Bearer {login(email).json()['access_token']}"}
 
 
 def audit_rows(admin_headers):
@@ -54,36 +56,37 @@ def test_password_hashing():
 
 
 def test_login_and_me():
-    _, username = make_user("doctor")
-    r = login(username)
+    _, name, email = make_user("doctor")
+    r = login(email)
     assert r.status_code == 200 and r.json()["token_type"] == "bearer"
     me = client.get("/auth/me", headers={"Authorization": f"Bearer {r.json()['access_token']}"}).json()
-    assert me["username"] == username and me["role"] == "doctor"
+    assert me["name"] == name and me["role"] == "doctor"
 
 
 def test_wrong_password_and_unknown_user_are_401_and_audited():
-    _, username = make_user("doctor")
-    assert login(username, "wrong-password-1").status_code == 401
-    assert login("nobody_" + uuid.uuid4().hex[:6]).status_code == 401
+    _, _, email = make_user("doctor")
+    assert login(email, "wrong-password-1").status_code == 401
+    unknown_email = "nobody_" + uuid.uuid4().hex[:6] + "@example.test"
+    assert login(unknown_email).status_code == 401
     rows = audit_rows(headers("admin"))
-    assert any(r["action"] == "login_failed" and r["username"] == username for r in rows)
+    assert any(r["action"] == "login_failed" and r["username"] == email for r in rows)
 
 
 def test_disabled_user_loses_access():
-    user_id, username = make_user("doctor")
-    token = login(username).json()["access_token"]
+    user_id, _, email = make_user("doctor")
+    token = login(email).json()["access_token"]
     with SessionLocal() as db:
         db.get(User, user_id).is_active = False
         db.commit()
     assert client.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
-    assert login(username).status_code == 401
+    assert login(email).status_code == 401
 
 
 # ------------------------------------------------------------------ tokens
 def test_missing_garbage_and_expired_tokens_are_401():
     assert client.post("/cases").status_code == 401
     assert client.post("/cases", headers={"Authorization": "Bearer garbage"}).status_code == 401
-    user_id, _ = make_user("doctor")
+    user_id, _, _ = make_user("doctor")
     expired = jwt.encode(
         {"sub": user_id, "role": "doctor", "exp": datetime.now(timezone.utc) - timedelta(minutes=1)},
         os.environ["JWT_SECRET"], algorithm="HS256")
@@ -125,20 +128,21 @@ def test_admin_cannot_touch_cases_and_doctor_cannot_use_admin_endpoints():
     assert client.get("/audit", headers=doctor).status_code == 403
     assert client.get("/users", headers=doctor).status_code == 403
     assert client.post("/users", headers=doctor,
-                       json={"username": "x_user", "password": "a-long-password", "role": "doctor"}).status_code == 403
+                       json={"name": "Doctor One", "email": "doctor@example.test", "password": "a-long-password", "role": "doctor"}).status_code == 403
 
 
 # ------------------------------------------------------------------ users and audit
 def test_admin_creates_users():
     admin = headers("admin")
     name = "new_" + uuid.uuid4().hex[:6]
-    body = {"username": name, "password": "a-long-password-1", "role": "doctor"}
+    email = f"{name}@example.test"
+    body = {"name": name, "email": email, "password": "a-long-password-1", "role": "doctor"}
     assert client.post("/users", headers=admin, json=body).status_code == 201
-    assert client.post("/users", headers=admin, json=body).status_code == 409            # duplicate
-    assert client.post("/users", headers=admin, json=dict(body, username="short_pw", password="short")).status_code == 422
-    assert client.post("/users", headers=admin, json=dict(body, username="bad name!")).status_code == 422
-    assert login(name, "a-long-password-1").status_code == 200                          # the new user can log in
-    assert name in [u["username"] for u in client.get("/users", headers=admin).json()]
+    assert client.post("/users", headers=admin, json=body).status_code == 409            # duplicate email
+    assert client.post("/users", headers=admin, json=dict(body, email="other@example.test", password="short")).status_code == 422
+    assert client.post("/users", headers=admin, json=dict(body, name="A", email="another@example.test")).status_code == 422
+    assert login(email, "a-long-password-1").status_code == 200                          # email is the login identifier
+    assert name in [u["name"] for u in client.get("/users", headers=admin).json()]
 
 
 def test_audit_trail_of_a_case():
@@ -151,11 +155,11 @@ def test_audit_trail_of_a_case():
     assert {"create_case", "process_case", "view_report", "view_artifact"} <= actions
 
 
-def test_long_username_login_failed_is_truncated_in_audit():
-    long_name = "long_user_" + "x" * 50
-    assert login(long_name, "wrong-password-1").status_code == 401
+def test_long_email_login_failed_is_truncated_in_audit():
+    long_email = "long_user_" + "x" * 50 + "@example.test"
+    assert login(long_email, "wrong-password-1").status_code == 401
     rows = audit_rows(headers("admin"))
-    assert any(r["action"] == "login_failed" and r["username"] == long_name[:32] for r in rows)
+    assert any(r["action"] == "login_failed" and r["username"] == long_email[:32] for r in rows)
 
 
 def test_change_me_defaults_are_rejected(monkeypatch):
@@ -166,7 +170,8 @@ def test_change_me_defaults_are_rejected(monkeypatch):
     with SessionLocal() as db:
         db.query(User).filter(User.role == "admin").delete()
         db.commit()
-    monkeypatch.setenv("ADMIN_USERNAME", "seed_admin_test")
+    monkeypatch.setenv("ADMIN_NAME", "Seed Admin")
+    monkeypatch.setenv("ADMIN_EMAIL", "seed-admin@example.test")
     monkeypatch.setenv("ADMIN_PASSWORD", "change_me_10_chars_min")
     with pytest.raises(RuntimeError):
         seed_admin()
@@ -175,24 +180,24 @@ def test_change_me_defaults_are_rejected(monkeypatch):
 def test_login_rate_limit_returns_429(monkeypatch):
     monkeypatch.setenv("LOGIN_RATE_LIMIT", "3")
     monkeypatch.setenv("LOGIN_RATE_WINDOW_S", "60")
-    _, username = make_user("doctor")
+    _, _, email = make_user("doctor")
     for _ in range(3):
-        assert login(username, "wrong-password-1").status_code == 401
-    r = login(username, PASSWORD)
+        assert login(email, "wrong-password-1").status_code == 401
+    r = login(email, PASSWORD)
     assert r.status_code == 429
     assert int(r.headers["retry-after"]) >= 1
 
 
 def test_admin_can_disable_user_and_cannot_disable_self():
     admin = headers("admin")
-    doc_id, doc_name = make_user("doctor")
-    doc_token = login(doc_name).json()["access_token"]
+    doc_id, _, doc_email = make_user("doctor")
+    doc_token = login(doc_email).json()["access_token"]
 
     assert client.delete(f"/users/{doc_id}", headers={"Authorization": f"Bearer {doc_token}"}).status_code == 403
     r = client.delete(f"/users/{doc_id}", headers=admin)
     assert r.status_code == 200 and r.json()["is_active"] is False
     assert client.get("/auth/me", headers={"Authorization": f"Bearer {doc_token}"}).status_code == 401
-    assert login(doc_name).status_code == 401
+    assert login(doc_email).status_code == 401
 
     me_id = client.get("/auth/me", headers=admin).json()["id"]
     assert client.delete(f"/users/{me_id}", headers=admin).status_code == 400

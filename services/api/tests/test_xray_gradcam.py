@@ -23,16 +23,18 @@ def setup(fake_login, monkeypatch):
 
 
 def _auth_headers(role="doctor"):
-    username = f"{role}_{uuid.uuid4().hex[:6]}"
+    name = f"{role} {uuid.uuid4().hex[:6]}"
+    email = f"{role}_{uuid.uuid4().hex[:6]}@example.test"
     with SessionLocal() as db:
         db.add(User(
             id="u" + uuid.uuid4().hex[:8],
-            username=username,
+            name=name,
+            email=email,
             password_hash=hash_password(PASSWORD),
             role=role,
         ))
         db.commit()
-    token = client.post("/auth/login", data={"username": username, "password": PASSWORD}).json()["access_token"]
+    token = client.post("/auth/login", data={"username": email, "password": PASSWORD}).json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 
 

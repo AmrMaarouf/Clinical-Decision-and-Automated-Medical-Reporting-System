@@ -28,6 +28,10 @@ RUN pip install /schemas
 
 # 3) service code and tests
 COPY services/api/src /app/src
+    
+COPY services/api/alembic.ini /app/alembic.ini
+COPY services/api/alembic /app/alembic
+
 COPY services/xray/report_export /app/report_export
 COPY services/api/tests /app/tests
 COPY fixtures /app/fixtures

@@ -29,7 +29,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")   # gives the "Auth
 @dataclass(frozen=True)
 class CurrentUser:
     id: str
-    username: str
+    name: str
     role: str          # "doctor" | "admin"
 
 
@@ -49,7 +49,7 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(digest.hex(), hash_hex)
 
 
-# Checked when the username does not exist, so a wrong username takes as long as a wrong password.
+# Checked when the email does not exist, so a wrong email takes as long as a wrong password.
 DUMMY_HASH = hash_password("not-a-real-password")
 
 
@@ -86,7 +86,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> CurrentUser:
         user = db.get(User, str(claims["sub"]))
     if user is None or not user.is_active:
         raise _unauthorized("user not found or disabled")
-    return CurrentUser(id=user.id, username=user.username, role=user.role)
+    return CurrentUser(id=user.id, name=user.name, role=user.role)
 
 
 def require_role(role: str):
@@ -137,7 +137,7 @@ def audit(db, action: str, user=None, username: str | None = None, case_id: str 
           detail: str | None = None) -> None:
     """Add one row to the audit log. The caller commits, so the log row and the action are saved together.
     Never put patient data, file names or passwords in `detail`."""
-    raw_username = user.username if user else username
+    raw_username = user.name if user else username
     db.add(AuditLog(
         user_id=user.id if user else None,
         username=raw_username[:32] if raw_username else None,
@@ -149,19 +149,27 @@ def audit(db, action: str, user=None, username: str | None = None, case_id: str 
 
 # ---------------------------------------------------------------- first admin
 def seed_admin() -> None:
-    """Create the first admin from ADMIN_USERNAME / ADMIN_PASSWORD, only if there is no admin yet."""
-    username = os.getenv("ADMIN_USERNAME", "").strip()
+    """Create the first admin from ADMIN_NAME / ADMIN_EMAIL, only if there is no admin yet."""
+    name = os.getenv("ADMIN_NAME", "").strip()
+    email = os.getenv("ADMIN_EMAIL", "").strip().lower()
     password = os.getenv("ADMIN_PASSWORD", "")
     with SessionLocal() as db:
         if db.query(User).filter(User.role == "admin").first() is not None:
             return
-        if not username or not password:
-            print("WARNING: there is no admin user yet. Set ADMIN_USERNAME and ADMIN_PASSWORD in .env and restart.")
+        if not name or not email or not password:
+            print("WARNING: there is no admin user yet. Set ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env and restart.")
             return
         if len(password) < MIN_PASSWORD_LENGTH or password.lower().startswith("change_me"):
             raise RuntimeError(
                 f"ADMIN_PASSWORD must be at least {MIN_PASSWORD_LENGTH} characters and not a 'change_me' placeholder"
             )
-        db.add(User(id="u" + uuid.uuid4().hex[:8], username=username,
-                    password_hash=hash_password(password), role="admin"))
+        db.add(
+            User(
+            id="u" + uuid.uuid4().hex[:8],
+            name=name,
+            email=email,
+            password_hash=hash_password(password),
+            role="admin",
+            )
+            )
         db.commit()
