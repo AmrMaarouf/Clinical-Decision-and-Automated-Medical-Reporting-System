@@ -73,6 +73,15 @@ export default function App() {
     navigate("/login", { replace: true });
   }
 
+  // The backend usually sends Google results to /login directly, but if someone lands on "/"
+  // keep the status flag instead of silently dropping it in the catch-all redirect.
+  const googleFlag = (() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("google_pending")) return "?google_pending=1";
+    if (params.get("google_error")) return "?google_error=1";
+    return "";
+  })();
+
   return (
     <Routes>
       <Route path="/login" element={<LoginView onSuccess={loadSession} onForgotPassword={() => navigate("/forgot-password")} />} />
@@ -93,7 +102,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to={user ? "/cases" : "/login"} replace />} />
+      <Route path="*" element={<Navigate to={user ? "/cases" : `/login${googleFlag}`} replace />} />
     </Routes>
   );
 }

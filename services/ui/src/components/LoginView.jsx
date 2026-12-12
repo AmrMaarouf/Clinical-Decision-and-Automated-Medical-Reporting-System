@@ -15,6 +15,24 @@ export default function LoginView({ onSuccess, onForgotPassword })  {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Google sends the browser back here with ?google_pending / ?google_error, so a silent
+  // bounce back to the login page always comes with an explanation.
+  const [notice] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("google_pending")) {
+      return {
+        type: "info",
+        text: "تم إنشاء طلب حسابك. سيظل الحساب معطّلًا حتى يوافق عليه المدير، وبعدها يمكنك الدخول بجوجل.",
+      };
+    }
+    if (params.get("google_error")) {
+      return {
+        type: "error",
+        text: "تعذّر تسجيل الدخول بجوجل. استخدم البريد المسجّل لدى المدير، أو تواصل معه لإنشاء الحساب.",
+      };
+    }
+    return null;
+  });
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -65,6 +83,12 @@ export default function LoginView({ onSuccess, onForgotPassword })  {
               <p>ادخل إلى مساحة العمل السريرية الخاصة بك</p>
             </div>
           </div>
+
+          {notice && (
+            <div className={`inline-alert ${notice.type}`} style={{ marginBottom: 14 }}>
+              <AlertCircleIcon /> {notice.text}
+            </div>
+          )}
 
           {error && (
             <div className="inline-alert error" style={{ marginBottom: 14 }}>
