@@ -163,10 +163,9 @@ async def run(file: UploadFile = File(...), case_id: str = Form(...)):
         warns.append("gradcam_focus_on_border")
     if res.ood_flag:
         warns.append("possibly_not_chest_xray")
-    # The screening cut is high (see calibration.json), so a "normal" label can still carry
-    # a majority pneumonia probability. Surface that instead of showing a confidently normal
-    # image: the doctor must review it.
-    if res.label == "normal" and res.p >= 0.5:
+    # The calibrated screening cut is high (see calibration.json), so a case with p >= 0.5
+    # below threshold_cal is flipped from "normal" to "uncertain" by Calibration.decide.
+    if res.label == "uncertain" and 0.5 <= res.p < eng.cal.threshold_cal:
         warns.append("near_decision_threshold")
 
     rec = inf.make_record(case_id, view, res.p, inf.apply_ood_policy(res.label, res.ood_flag), res.conf, warns,

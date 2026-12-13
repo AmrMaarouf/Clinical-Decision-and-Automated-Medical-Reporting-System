@@ -85,6 +85,15 @@ def test_investigations_flags_review_when_uncertain_or_low_confidence():
     assert sec.requires_review is True and "يحتاج مراجعة" in sec.text
 
 
+def test_investigations_flags_review_for_uncertain_xray():
+    data = _load("xray.json")
+    data["prediction"] = {"label": "uncertain", "probability": 0.76, "decision_threshold": 0.91}
+    data["probabilities"] = {"normal": 0.24, "pneumonia": 0.76}
+    sec = build_investigations(labs=None, xray=Xray.model_validate(data))
+    assert sec.requires_review is True
+    assert "غير مؤكد" in sec.text
+
+
 def test_not_mentioned_section():
     sec = not_mentioned_section()
     assert sec.text == NOT_MENTIONED_AR and sec.sources == []

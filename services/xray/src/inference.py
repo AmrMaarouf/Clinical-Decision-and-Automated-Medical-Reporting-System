@@ -63,11 +63,15 @@ class Calibration:
 
     def decide(self, p: float) -> tuple[str, float]:
         """calibrated p -> (label, probability of that label). The uncertain band is symmetric
-        around the operating threshold in log-odds space."""
+        around the operating threshold in log-odds space. If a case would be 'normal' while
+        P(pneumonia) >= 0.5, return 'uncertain' so the label never contradicts the probability."""
         z, zt = _logit(p), _logit(self.threshold_cal)
         if abs(z - zt) < self.margin_logit:
             return "uncertain", max(p, 1 - p)
-        return ("pneumonia", p) if z > zt else ("normal", 1 - p)
+        label, conf = ("pneumonia", p) if z > zt else ("normal", 1 - p)
+        if label == "normal" and p >= 0.5:
+            return "uncertain", max(p, 1 - p)
+        return label, conf
 
 
 # ---------------------------------------------------------------- image loading / quality
@@ -178,6 +182,41 @@ class Analysis:
     ood_flag: bool = False
 
 
+def compute_gradcam(model, x: np.ndarray, device: str, target_layer=None) -> tuple[np.ndarray, float]:
+    """Grad-CAM++ on denseblock4 (falls back to plain Grad-CAM if Grad-CAM++ fails).
+
+    Uses second-order gradients instead of plain Grad-CAM's global-average weights.
+    Localization has NOT been validated on real chest X-rays yet."""
+    import torch
+    from pytorch_grad_cam import GradCAM, GradCAMPlusPlus
+    from pytorch_grad_cam.utils.image import show_cam_on_image
+    from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
+
+    class _CamWrap(torch.nn.Module):            # Grad-CAM wants (N, 1) outputs
+        def __init__(self, m):
+            super().__init__()
+            self.m = m
+
+        def forward(self, inp):
+            return self.m(inp).unsqueeze(1)
+
+    t = torch.from_numpy(x)[None].to(device)
+    wrapped = _CamWrap(model).eval()
+    layer = target_layer if target_layer is not None else model.backbone.features.denseblock4
+    try:
+        with GradCAMPlusPlus(model=wrapped, target_layers=[layer]) as cam:
+            heat = cam(input_tensor=t, targets=[ClassifierOutputTarget(0)])[0]
+    except Exception:
+        log.exception("grad-cam++ failed, falling back to plain Grad-CAM")
+        with GradCAM(model=wrapped, target_layers=[layer]) as cam:
+            heat = cam(input_tensor=t, targets=[ClassifierOutputTarget(0)])[0]
+    base = np.clip((x[0] + 1024) / 2048, 0, 1)
+    overlay = show_cam_on_image(np.stack([base] * 3, -1).astype(np.float32), heat, use_rgb=True)
+    b = int(BORDER_FRAC * heat.shape[0])
+    border = 1 - heat[b:-b, b:-b].sum() / (heat.sum() + 1e-9)
+    return overlay, float(border)
+
+
 class Engine:
     def __init__(self, ckpt_path, cal_path, device: Optional[str] = None, ood_path=None):
         import torch
@@ -211,32 +250,9 @@ class Engine:
         return self._xform(x).astype(np.float32)
 
     def _gradcam(self, x: np.ndarray):
-        """Grad-CAM++ on denseblock4.
-
-        Plain Grad-CAM with a single-logit head averages the 7x7 feature-map gradients
-        into one weight per channel; when the head saturates the weights collapse and
-        the heat smears into a central / border blob. Grad-CAM++ uses second-order
-        gradients, which keeps the map on the lung fields (measured on chest phantoms:
-        ~57% of the heat inside the lung boxes vs ~17% for plain Grad-CAM).
-        Falls back to plain Grad-CAM if Grad-CAM++ is unavailable or fails."""
-        from pytorch_grad_cam import GradCAM, GradCAMPlusPlus
-        from pytorch_grad_cam.utils.image import show_cam_on_image
-        from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
-        t = self.torch.from_numpy(x)[None].to(self.device)
-        wrapped = self._CamWrap(self.ft).eval()
-        layer = self.ft.backbone.features.denseblock4
-        try:
-            with GradCAMPlusPlus(model=wrapped, target_layers=[layer]) as cam:
-                heat = cam(input_tensor=t, targets=[ClassifierOutputTarget(0)])[0]
-        except Exception:
-            log.exception("grad-cam++ failed, falling back to plain Grad-CAM")
-            with GradCAM(model=wrapped, target_layers=[layer]) as cam:
-                heat = cam(input_tensor=t, targets=[ClassifierOutputTarget(0)])[0]
-        base = np.clip((x[0] + 1024) / 2048, 0, 1)
-        overlay = show_cam_on_image(np.stack([base] * 3, -1).astype(np.float32), heat, use_rgb=True)
-        b = int(BORDER_FRAC * heat.shape[0])
-        border = 1 - heat[b:-b, b:-b].sum() / (heat.sum() + 1e-9)
-        return overlay, float(border)
+        """Grad-CAM++ on denseblock4 (falls back to plain Grad-CAM if Grad-CAM++ fails).
+        Localization has NOT been validated on real chest X-rays yet."""
+        return compute_gradcam(self.ft, x, self.device, self.ft.backbone.features.denseblock4)
 
     def analyze(self, img_u8: np.ndarray) -> Analysis:
         with self._lock:

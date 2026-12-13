@@ -51,15 +51,21 @@ def test_make_record_without_gradcam():
 
 
 def test_make_record_keeps_pneumonia_probability_separate_from_label_confidence():
-    # high-sensitivity cut (the shipped calibration.json): p(pneumonia)=0.76 still gets "normal"
+    # calibrated cut (the shipped calibration.json): p(pneumonia)=0.76 is >= 0.5 and below
+    # threshold_cal=0.91, so the safety rule returns "uncertain" instead of "normal".
     real = inf.Calibration(a=1.0509358827621211, b=1.4805457172463197,
-                           threshold_cal=0.9103822969204126, margin_logit=1.0)
+                           threshold_cal=0.91, margin_logit=1.0)
+    assert real.decide(0.76) == ("uncertain", pytest.approx(0.76))
+    assert real.decide(0.24) == ("normal", pytest.approx(0.76))
+    assert real.decide(0.99) == ("pneumonia", pytest.approx(0.99))
+
     label, conf = real.decide(0.76)
-    assert (label, conf) == ("normal", pytest.approx(0.24))
-    rec = inf.make_record("case_1", "PA", 0.76, label, conf, [], "1.1-cal", threshold=0.9104)
-    assert rec.prediction.probability == pytest.approx(0.24)
+    rec = inf.make_record("case_1", "PA", 0.76, label, conf, ["near_decision_threshold"],
+                          "1.1-cal", threshold=0.91)
+    assert rec.prediction.label == "uncertain"
+    assert rec.prediction.probability == pytest.approx(0.76)
     assert rec.probabilities["pneumonia"] == pytest.approx(0.76)
-    assert rec.prediction.decision_threshold == pytest.approx(0.9104)
+    assert rec.prediction.decision_threshold == pytest.approx(0.91)
     Xray.model_validate_json(rec.model_dump_json())
 
 

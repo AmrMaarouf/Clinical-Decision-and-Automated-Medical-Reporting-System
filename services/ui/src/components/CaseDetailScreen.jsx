@@ -63,7 +63,7 @@ const XRAY_WARN_AR = {
   gradcam_failed: "تعذّر إنشاء خريطة الحرارة",
   possibly_not_chest_xray: "الصورة غالبًا مش أشعة صدر، النتيجة غير صالحة وما تتعتمدش",
   near_decision_threshold:
-    "احتمال الالتهاب الرئوي أعلى من 50% رغم أن التصنيف «طبيعي» (عتبة القرار عالية لزيادة الحساسية) — يحتاج مراجعة أخصائي",
+    "احتمال الالتهاب الرئوي أعلى من 50% لكنه أقل من حد القرار المعاير — يحتاج مراجعة أخصائي أشعة",
 };
 
 function formatUnit(unit) {
@@ -473,6 +473,17 @@ export default function CaseDetailScreen({
                           alt="خريطة الحرارة (Grad-CAM)"
                         />
                         <div className="xray-gradcam-caption">خريطة الحرارة (Grad-CAM)</div>
+                        <small
+                          style={{
+                            display: "block",
+                            marginTop: 6,
+                            fontSize: 11.5,
+                            color: "var(--muted, #5d6b7a)",
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          خريطة الحرارة تبيّن المناطق التي أثّرت على درجة الموديل، وليست دليلًا على موضع مرض، وتُقرأ كإشارة مراجعة فقط.
+                        </small>
                       </div>
                     )}
                   </div>
