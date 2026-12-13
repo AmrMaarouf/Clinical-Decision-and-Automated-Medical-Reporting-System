@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from mica_schemas import Extraction, Labs, NOT_MENTIONED_AR, Xray
 
-from src.report.narrative import MAX_RETRIES, write_assessment, write_hpi
+from src.report.narrative import MAX_RETRIES, _build_assessment_facts, write_assessment, write_hpi
 from tests.test_extract import FakeClient
 
 FX = Path("/app/fixtures/v1") if Path("/app/fixtures/v1").is_dir() else (
@@ -53,6 +53,16 @@ def test_write_assessment_combines_extraction_labs_and_xray():
     assert sec.text.startswith("مقترح للمراجعة:")
     assert "extraction.chief_complaint" in sec.sources
     assert "labs" in sec.sources and "xray" in sec.sources
+
+
+def test_assessment_fact_quotes_pneumonia_probability_and_threshold():
+    data = _load("xray.json")
+    data["prediction"] = {"label": "normal", "probability": 0.24, "decision_threshold": 0.9104}
+    data["probabilities"] = {"normal": 0.24, "pneumonia": 0.76}
+    facts = _build_assessment_facts(Extraction(case_id="c1"), None, Xray.model_validate(data))
+    x_fact = next(f for f in facts if f.source == "xray")
+    assert "0.76" in x_fact.text and "0.91" in x_fact.text
+    assert "0.24" not in x_fact.text
 
 
 def test_write_assessment_empty_keeps_requires_review():

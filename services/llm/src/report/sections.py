@@ -112,10 +112,18 @@ def build_investigations(
 
     if xray is not None:
         label_ar = _XRAY_LABEL_AR.get(xray.prediction.label, xray.prediction.label)
-        prob = f"{xray.prediction.probability:.2f}"
+        # The label is a threshold decision, so it can be "normal" while the model still
+        # gives pneumonia a high probability. Quote the pneumonia probability (and the
+        # threshold that produced the label), never the label confidence.
+        p_pneu = xray.probabilities.get("pneumonia")
+        thr = xray.prediction.decision_threshold
+        prob = (f"احتمال الالتهاب الرئوي {p_pneu:.2f}" if p_pneu is not None
+                else f"احتمال {xray.prediction.probability:.2f}")
+        if thr is not None:
+            prob += f" (عتبة القرار {thr:.2f})"
         parts.append(
-            f"الأشعة ({xray.view}): نتيجة آلية مساعدة تشير إلى ({label_ar}) "
-            f"باحتمال {prob}. {xray.disclaimer}"
+            f"الأشعة ({xray.view}): نتيجة آلية مساعدة تشير إلى ({label_ar})، "
+            f"{prob}. {xray.disclaimer}"
         )
         sources.append("xray")
         if xray.prediction.label == "uncertain" or xray.quality_warnings:

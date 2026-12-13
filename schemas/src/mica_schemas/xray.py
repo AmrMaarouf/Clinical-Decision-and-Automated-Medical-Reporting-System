@@ -16,8 +16,13 @@ class ModelInfo(MicaModel):
 
 
 class Prediction(MicaModel):
-    label: XrayLabel                                # "uncertain" when probability is near 0.5
+    label: XrayLabel                                # "uncertain" inside the decision band
     probability: float = Field(ge=0, le=1)          # probability of the predicted class
+    # Calibrated P(pneumonia) above which the screening label becomes "pneumonia".
+    # The two class probabilities live in `Xray.probabilities`, so a "normal" label
+    # can still have a high pneumonia probability; always show that number next to
+    # the label (see the UI and the report builder) instead of the label confidence.
+    decision_threshold: Optional[float] = Field(default=None, ge=0, le=1)
 
 
 class Xray(MicaModel):

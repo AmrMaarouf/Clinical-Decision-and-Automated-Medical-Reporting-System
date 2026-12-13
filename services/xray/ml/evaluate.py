@@ -23,27 +23,14 @@ def _md_table(df):
 
 
 def _gradcam_artifact(run: Path, test_df, model, device: str) -> Path | None:
-    """One Grad-CAM for the first test image. Best-effort; never touches metrics or thresholds."""
+    """One Grad-CAM++ for the first test image using the service code path.
+    Best-effort; never touches metrics or thresholds."""
     try:
-        import torch
         from PIL import Image
-        from pytorch_grad_cam import GradCAM
-        from pytorch_grad_cam.utils.image import show_cam_on_image
-        from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
-
-        class CamWrap(torch.nn.Module):                  # Grad-CAM wants (N, 1) outputs
-            def __init__(self, m):
-                super().__init__(); self.m = m
-            def forward(self, x):
-                return self.m(x).unsqueeze(1)
+        from src import inference as inf
 
         x = C.preprocess(C.load_gray(test_df["path"].iloc[0]))
-        with GradCAM(model=CamWrap(model).eval(),
-                     target_layers=[model.backbone.features.denseblock4]) as cam:
-            heat = cam(input_tensor=torch.from_numpy(x)[None].to(device),
-                       targets=[ClassifierOutputTarget(0)])[0]
-        base = np.clip((x[0] + 1024) / 2048, 0, 1)
-        overlay = show_cam_on_image(np.stack([base] * 3, -1).astype(np.float32), heat, use_rgb=True)
+        overlay, _ = inf.compute_gradcam(model, x, device, model.backbone.features.denseblock4)
         out = run / "gradcam_test.png"
         Image.fromarray(overlay).save(out)
         return out
@@ -155,8 +142,9 @@ def main():
     zc_val, zc_te = A * z_val + B, A * z_te + B
     tab_val, tab_te = U.band_table(zc_val, y_val, zt), U.band_table(zc_te, y_te, zt)
 
-    # ---- effect of the band on test
-    conf = np.abs(zc_te - zt) >= a.margin
+    # ---- effect of the band + p >= 0.5 safety rule on test
+    decision = U.decide_labels(zc_te, zt, a.margin)
+    conf = decision != "uncertain"
     pred = (zc_te >= zt).astype(int)
     band = {"margin_logit": a.margin, "coverage": float(conf.mean()),
             "fn_without_band": ft["fn"], "fp_without_band": ft["fp"],
@@ -175,8 +163,7 @@ def main():
         "baseline": base, "fine_tuned": ft, "calibration": {"params": {k: list(v) for k, v in cals.items()},
         "ECE": ece_tab, "used": a.cal_mode}, "band": band}, indent=2))
     tab_val.to_csv(run / "band_val.csv", index=False); tab_te.to_csv(run / "band_test.csv", index=False)
-    te.assign(z=z_te, zc=zc_te, p_cal=U.expit(zc_te), decision=np.where(
-        ~conf, "uncertain", np.where(pred == 1, "pneumonia", "normal")))[
+    te.assign(z=z_te, zc=zc_te, p_cal=U.expit(zc_te), decision=decision)[
         ["name", "label", "patient", "z", "zc", "p_cal", "decision"]].to_csv(run / "test_predictions.csv", index=False)
 
     import matplotlib; matplotlib.use("Agg")

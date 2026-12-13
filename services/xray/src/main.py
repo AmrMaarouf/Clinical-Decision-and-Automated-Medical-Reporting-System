@@ -163,9 +163,14 @@ async def run(file: UploadFile = File(...), case_id: str = Form(...)):
         warns.append("gradcam_focus_on_border")
     if res.ood_flag:
         warns.append("possibly_not_chest_xray")
+    # The calibrated screening cut is high (see calibration.json), so a case with p >= 0.5
+    # below threshold_cal is flipped from "normal" to "uncertain" by Calibration.decide.
+    if res.label == "uncertain" and 0.5 <= res.p < eng.cal.threshold_cal:
+        warns.append("near_decision_threshold")
 
     rec = inf.make_record(case_id, view, res.p, inf.apply_ood_policy(res.label, res.ood_flag), res.conf, warns,
-                          eng.cal.model_version, has_gradcam=res.overlay is not None)
+                          eng.cal.model_version, has_gradcam=res.overlay is not None,
+                          threshold=eng.cal.threshold_cal)
 
     d = _paths()[2] / case_id
     d.mkdir(parents=True, exist_ok=True)

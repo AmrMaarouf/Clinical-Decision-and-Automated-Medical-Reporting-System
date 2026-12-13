@@ -100,6 +100,10 @@ def _collect_allowed_texts(
     if xray is not None:
         p = xray.prediction.probability
         texts.extend([xray.view, xray.prediction.label, str(p), f"{p:.2f}", xray.disclaimer])
+        # numbers the report sections are allowed to quote next to the label
+        for extra in (xray.probabilities.get("pneumonia"), xray.prediction.decision_threshold):
+            if extra is not None:
+                texts.extend([str(extra), f"{extra:.2f}"])
 
     return texts
 

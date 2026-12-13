@@ -119,6 +119,16 @@ def apply_cal(z, a: float, b: float):
     return expit(a * np.asarray(z, dtype=float) + b)
 
 
+def decide_labels(zc, zt: float, margin_logit: float) -> np.ndarray:
+    """Vectorized version of Calibration.decide: log-odds band around zt, and never emit
+    'normal' when calibrated P(pneumonia) >= 0.5."""
+    zc = np.asarray(zc, dtype=float)
+    p = expit(zc)
+    in_band = np.abs(zc - zt) < margin_logit
+    decision = np.where(in_band, "uncertain", np.where(zc > zt, "pneumonia", "normal"))
+    return np.where((decision == "normal") & (p >= 0.5), "uncertain", decision)
+
+
 def fit_platt(z, y, mode: str = "platt") -> tuple[float, float]:
     """Fit p = sigmoid(a*z + b) by minimising log-loss. mode='temp' fixes b=0 (temperature scaling)."""
     from scipy.optimize import minimize

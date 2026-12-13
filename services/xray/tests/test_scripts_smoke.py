@@ -33,6 +33,8 @@ def _fresh(monkeypatch, name, fake=None):
 def test_evaluate_writes_service_compatible_files(tmp_path, monkeypatch):
     val, te = _frame(300, 1), _frame(400, 2)
     fake = types.SimpleNamespace(
+        WEIGHTS="densenet121-res224-all",     # read by _track_eval for the MLflow params
+        SEED=42,
         get_device=lambda: "cpu",
         load_data=lambda d, r=None: {"train": val, "val": val, "test": te},
         make_loader=lambda df, train, bs, seed=42, workers=None: df,

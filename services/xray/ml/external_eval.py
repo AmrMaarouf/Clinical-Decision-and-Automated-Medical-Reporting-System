@@ -47,6 +47,7 @@ def main():
         warns = inf.quality_warnings(img)
         if r.ood_flag: warns.append("possibly_not_chest_xray")
         if r.border_mass is not None and r.border_mass > inf.BORDER_WARN: warns.append("gradcam_focus_on_border")
+        if r.label == "uncertain" and 0.5 <= r.p < eng.cal.threshold_cal: warns.append("near_decision_threshold")
         z = float(np.log(max(r.p, 1e-7) / max(1 - r.p, 1e-7)))
         rows.append({"id": cid, "file": f, "view": view, "p": r.p, "z": z, "decision": r.label, "conf": r.conf,
                      "border_mass": r.border_mass, "ood_score": r.ood_score, "warnings": ";".join(warns)})
