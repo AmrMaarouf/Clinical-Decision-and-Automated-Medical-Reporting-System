@@ -25,14 +25,44 @@
 - `POST /demo/report` (form: `case_id`, `complaint` اختياري): بيطلّع **PDF تقرير عربي** من نتيجة الأشعة (للـ demo). محتاج `pip install python-docx` + `apt install libreoffice-writer fonts-hosny-amiri`. من غيرهم بيرجّع 501 ورسالة واضحة. التقرير مسودة: الأشعة بس، والباقي "غير مذكور في الجلسة"، وفيه الشكوى لو اتكتبت. الكود في `report_export/` (README جواه).
 - `GET /demo`: صفحة عرض (ارفع صورة ← النتيجة + Grad-CAM). بتكلم `POST /run` بتاع نفس الخدمة. في وضع `XRAY_FAKE=1` النتيجة وهمية ومفيش صور.
 - حد حجم الملف 20MB.
-- ملفات الموديل (`ckpt_stage2.pt` و`calibration.json`) مش في الـ repo. بتتحط في volume `/models/xray/`. أول تشغيل بينزّل أوزان TorchXRayVision (محتاج إنترنت مرة).
+- ملفات الموديل (`ckpt_stage2.pt` و`calibration.json` و`ood_gate.npz` الاختياري) مش في الـ repo؛ بتتنزّل من صفحة **Releases** (tag `xray-v2.0` → `xray_v2_bundle.zip`) وتتنسخ جوا volume `/models/xray/` بأمر:
+  ```powershell
+  docker compose --profile cpu cp "PATH\ckpt_stage2.pt" xray-cpu:/models/xray/ckpt_stage2.pt
+  docker compose --profile cpu cp "PATH\calibration.json" xray-cpu:/models/xray/calibration.json
+  # اختياري (ممكن يعلّم صور حقيقية من أجهزة مختلفة كـ uncertain):
+  # docker compose --profile cpu cp "PATH\ood_gate.npz" xray-cpu:/models/xray/ood_gate.npz
+  docker compose --profile cpu restart xray-cpu
+  ```
+  أول تشغيل بينزّل أوزان TorchXRayVision (محتاج إنترنت مرة).
 - لو الـ Grad-CAM فشل، الـ prediction بيرجع برضو مع `gradcam_failed` في `quality_warnings`.
 
 `quality_warnings` الممكنة: `low_resolution`, `low_contrast`, `unusual_brightness`, `unusual_aspect_ratio`, `gradcam_focus_on_border`, `gradcam_failed`, `possibly_not_chest_xray`, `near_decision_threshold`.
 
 `possibly_not_chest_xray` **تحذير، والـ label بيتحوّل تلقائيًا لـ `uncertain`**: بيتحسب من مسافة Mahalanobis بين الـ features بتاعة الصورة وصور التدريب. ممكن يطلع على أشعة صدر حقيقية من جهاز أو فئة عمرية مختلفة. الـ threshold اتظبط على Kaggle، فلازم يتراجع على الصور الخارجية.
 
-## النتائج (checkpoint الحالي، test ثابت)
+## النتائج (الإصدار الحالي `xray-v2.0` — RSNA بالغين)
+> الأرقام دي من `runs/xray_v2/results.md` (متولّدة أوتوماتيك من `python -m ml.evaluate` على Kaggle GPU).
+الداتا: عيّنة متوازنة من **RSNA Pneumonia Detection Challenge** (بالغين)، 6,000 صورة مقسّمة 80/10/10 على مستوى المريض (`seed 42`):
+train 4,800 (2,382 التهاب / 2,418 سليم) · val 600 · test 600 (315 التهاب / 285 سليم).
+
+| | AUC | Sensitivity | Specificity | Precision | F1 | TN / FP / FN / TP |
+|---|---|---|---|---|---|---|
+| Baseline (موديل جاهز بدون تدريب) | 0.849 | 0.898 | 0.509 | 0.669 | 0.767 | 145 / 140 / 32 / 283 |
+| Fine-tuned (`xray-v2.0`) | **0.895** | **0.921** | **0.684** | 0.763 | **0.835** | 195 / 90 / 25 / 290 |
+
+**فترات الثقة 95% (bootstrap على المرضى):** AUC 0.870–0.919 · sensitivity 0.890–0.949 · specificity 0.629–0.738.
+**المعايرة (Platt، على val):** `a=0.995, b=-0.014` (`ECE` على test = `0.032`).
+**Parity بين التدريب والخدمة:** `max |p_training - p_service| = 0.00e+00 OK`.
+**اختبار قطع الحواف (test AUC):** 0.00 → `0.895` · 0.08 → `0.896` · 0.12 → `0.889` · 0.18 → `0.874`.
+**Grad-CAM++ (20 صورة من `ml.robustness`):** نسبة الصور التي فيها >50% من الحرارة على الحواف: **0%** (في الصحيح والغلط).
+**حد "غير مؤكد" (`margin_logit = 1.0`):** coverage `0.752` (FN نزلت من 25 → 11، وFP نزلت من 90 → 47).
+**توزيع `p_cal` على test:** السليم (median `0.161`, mean `0.268`) مقابل الالتهاب الرئوي (median `0.788`, mean `0.728`).
+
+> **ملاحظة domain shift:** على صورتين خارجيتين من Radiopaedia (PA)، طلعت الدرجات منخفضة (`4%` للسليمة و`9%` لحالة التهاب رئوي) لأن صور RSNA أغلبها AP بتباين مختلف — وكان `ood_gate.npz` قد علّمها كـ `uncertain`. يُستخدم الموديل كأداة مساعدة فقط مع مراجعة أخصائي أشعة.
+
+---
+
+## النتائج السابقة (`xray_v1` — Kaggle أطفال، checkpoint ثابت)
 > الأرقام دي من `runs/xray_v1/results.md` (متولّدة أوتوماتيك من `python -m ml.evaluate`). لو أعدتي التدريب أو غيّرتي أي إعداد، حدّثيها من الملف ده.
 الداتا: Kaggle Chest X-Ray (Pneumonia)، 5,856 صورة من 2,790 مريض. التقسيم 80/10/10 **على مستوى المريض** (seed 42، موثّق في `splits.json`):
 train 4,693 · val 592 · test 571 (399 التهاب / 172 سليم).

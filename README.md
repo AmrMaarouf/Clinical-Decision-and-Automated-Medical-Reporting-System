@@ -70,6 +70,15 @@ Edit `.env` to set your secrets (`JWT_SECRET`, `LLM_API_KEY`, `HF_TOKEN` if usin
   ```bash
   docker compose up -d api worker
   ```
+- **X-ray model weights (`XRAY_FAKE=0`):**
+  Download `xray_v2_bundle.zip` from the repository **Releases** page (tag `xray-v2.0`, RSNA adult pneumonia checkpoint), extract it, and copy the files into the `xray` Docker volume:
+  ```powershell
+  docker compose --profile cpu cp "PATH\ckpt_stage2.pt" xray-cpu:/models/xray/ckpt_stage2.pt
+  docker compose --profile cpu cp "PATH\calibration.json" xray-cpu:/models/xray/calibration.json
+  # optional OOD gate (may flag real X-rays from other scanners/views as uncertain):
+  # docker compose --profile cpu cp "PATH\ood_gate.npz" xray-cpu:/models/xray/ood_gate.npz
+  docker compose --profile cpu restart xray-cpu
+  ```
 
 Open the application at **http://localhost:3000** (API docs available at **http://localhost:8000/docs**).
 
