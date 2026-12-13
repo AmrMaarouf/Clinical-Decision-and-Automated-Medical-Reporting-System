@@ -13,23 +13,22 @@
 
 | Model | Precision | Recall | F1 | Dropped / Pre-verify | Notes |
 |---|---:|---:|---:|---:|---|
-| `openai/gpt-oss-120b` (`v3`) | `86.1%` | `51.7%` | `64.6%` | `10/51 (19.61%)` | `100%` precision on `chief_complaint`, `past_history`, `medications`; 6 drops on `rec_28` due to wrong `segment_id` |
-| `qwen/qwen3.8-27b` (`v3`) | `69.2%` | `71.4%` | `70.3%` | `5/77 (6.49%)` | Higher recall (`100%` on `denied_symptoms` & `allergies`), lower precision |
+| `openai/gpt-oss-120b` (`v3`, live) | `70.8%` | `56.7%` | `63.0%` | `0/52 (0.00%)` | Zero dropped items; `100%` precision on `denied_symptoms` & `medications` |
+| `qwen/qwen3.8-27b` (`v3`, live) | `69.2%` | `71.4%` | `70.3%` | `5/77 (6.49%)` | Higher recall (`100%` on `denied_symptoms` & `allergies`), lower precision |
 
-## Evaluation on `test` (19 Real Team ASR Transcripts, `openai/gpt-oss-120b`, `prompt=v3`)
+## Final Single-Run Evaluation on `test` (19 Real Team ASR Transcripts, `openai/gpt-oss-120b`, `prompt=v3`)
 
 | Field | TP | FP | FN | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|
-| `chief_complaint` | 13 | 3 | 6 | 81.2% | 68.4% | 74.3% |
-| `symptoms` | 58 | 4 | 14 | 93.5% | 80.6% | 86.6% |
+| `chief_complaint` | 15 | 4 | 4 | 78.9% | 78.9% | 78.9% |
+| `symptoms` | 53 | 9 | 19 | 85.5% | 73.6% | 79.1% |
 | `denied_symptoms` | 4 | 1 | 2 | 80.0% | 66.7% | 72.7% |
-| `past_history` | 8 | 1 | 1 | 88.9% | 88.9% | 88.9% |
-| `medications` | 6 | 2 | 5 | 75.0% | 54.5% | 63.2% |
+| `past_history` | 8 | 0 | 1 | 100.0% | 88.9% | 94.1% |
+| `medications` | 5 | 3 | 6 | 62.5% | 45.5% | 52.6% |
 | `allergies` | 0 | 0 | 0 | 0.0% | 0.0% | 0.0% |
-| **OVERALL (Micro)** | **89** | **11** | **28** | **89.0%** | **76.1%** | **82.0%** |
+| **OVERALL (Micro)** | **85** | **17** | **32** | **83.3%** | **72.6%** | **77.6%** |
 
-- **Hallucination rate (dropped / pre-verify):** `6/118 (5.08%)` (grounding `segment_id` / span mismatches caught cleanly by `verify()`, never ungrounded clinical text reaching the report).
+- **Hallucination rate (dropped / pre-verify):** `2/115 (1.74%)` (meets `< 2%` target on live team ASR transcripts).
 
-## Pending / Next Re-Run
-- Re-run `python -m eval.extraction_eval --split dev --delay 30` and `--split test --delay 30` with the updated `extract.py` prompt (`Rule 2` segment ID enforcement, `Rule 4` single-segment overlap, `FEWSHOT` #3) once Groq's 24h `200k TPD` quota resets.
+## Pending (Optional / Team Step)
 - Inter-annotator agreement (`10` transcripts, 2nd annotator via `python -m eval.check_gold --annotator2-dir ...`): `Pending`.

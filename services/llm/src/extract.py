@@ -42,14 +42,14 @@ from ONE segment (NEVER stitch two sentences together across a question or omit 
 and "segment_id": MUST be the EXACT integer inside [brackets] of that segment (check [0], [1], [2]... \
 carefully — NEVER default to 0 when the quote is in [1] or later).
 3. A symptom the patient denies ("مفيش سخونية") goes in "denied_symptoms", never in "symptoms".
-4. A doctor's question alone is NOT evidence. Only record what the patient confirms or states \
-(or what the doctor explicitly states as fact). IMPORTANT: ASR/diarization may merge an entire \
-doctor-patient dialogue into one [0] (doctor) or [1] (patient) segment; if ANY segment (even labeled \
-doctor or unknown) contains patient answers, first-person complaints ("عندي حبوب...", "أنا عندي مشكلة..."), \
-or denials ("لا مفيش كحة", "لا ما عنديش..."), DO NOT skip them — extract every stated symptom, \
-denial, medication, allergy, and history item while still ignoring questions.
+4. A doctor's question alone, suspected diagnosis ("في اشتباه...", "ممكن يشير إلى..."), or planned tests \
+are NOT evidence. Only record what the patient confirms or states (or what the doctor states as fact). \
+IMPORTANT: ASR/diarization may merge an entire doctor-patient exchange into one [0] (doctor) or [1] (patient) \
+segment; if ANY segment (even labeled doctor or unknown) contains patient answers, first-person complaints \
+("عندي حبوب...", "أنا عندي مشكلة..."), or denials ("لا مفيش كحة", "لا ما عنديش..."), DO NOT skip them — \
+extract every stated symptom, denial, medication, allergy, and history item while ignoring questions.
 5. Use null for anything not stated (dose, severity, duration, onset...). Never invent a dose.
-6. "name" (in symptoms/denied_symptoms) and "value" (in past_history/allergies/family_history/social_history) must use the standard English medical term (e.g. "chest pain", "hypertension", "penicillin allergy"); "name_ar" is the Arabic as said.
+6. "name" (in symptoms/denied_symptoms) and "value" (in past_history/allergies/family_history/social_history) must use the standard English medical term (e.g. "chest pain", "hypertension", "penicillin allergy"); "name_ar" is the Arabic as said. Always include the chief complaint symptom inside "symptoms" too (as in the examples). Previously diagnosed conditions (e.g. diabetes, hypertension, anemia, gallstones) belong in "past_history", not "symptoms".
 7. Keep "duration" and "onset" as said ("يومين", "بعد الأكل"). If nothing is mentioned for a field, return [] (or null for chief_complaint).
 8. Do not diagnose and do not suggest treatment.
 9. "evidence" must be a verbatim span from the segment that supports the item AND includes the details you recorded for it (for example its duration, frequency or dose). Keep it as short as possible, but never cut those details off. Never include a negated or unrelated part.
@@ -123,12 +123,22 @@ def call_llm(tr: Transcript, client=None, model: Optional[str] = None) -> LLMExt
     model = model or os.environ["LLM_MODEL"]
     messages = build_messages(tr)
     last_err = None
+    use_json_mode = True
     for _ in range(MAX_RETRIES + 1):
-        resp = client.chat.completions.create(
-            model=model, messages=messages, temperature=0,
-            response_format={"type": "json_object"},
-        )
-        raw = resp.choices[0].message.content or ""
+        kw = dict(model=model, messages=messages, temperature=0)
+        if use_json_mode:
+            kw["response_format"] = {"type": "json_object"}
+        try:
+            resp = client.chat.completions.create(**kw)
+        except Exception as e:
+            if use_json_mode and ("Failed to validate JSON" in str(e) or "json_validate_failed" in str(e)):
+                last_err = e
+                use_json_mode = False
+                continue
+            raise
+        raw = (resp.choices[0].message.content or "").strip()
+        if raw.startswith("```"):
+            raw = raw.strip("`").removeprefix("json").strip()
         try:
             return LLMExtraction.model_validate_json(raw)
         except ValidationError as e:
